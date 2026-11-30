@@ -187,7 +187,7 @@ const levels = [
       { x: 520, y: FLOOR_Y - 52, w: 220, h: 52, type: "shoe-rack" },
       { x: 900, y: FLOOR_Y - 72, w: 330, h: 72, type: "sofa" },
       { x: 1760, y: FLOOR_Y - 95, w: 280, h: 95, type: "counter" },
-      { x: 2860, y: FLOOR_Y - 112, w: 130, h: 112, type: "tv" },
+      { x: 2860, y: FLOOR_Y - 112, w: 130, h: 112, type: "tv", targetName: "телевизор" },
     ],
     curtains: [
       { x: 1320, y: 92, w: 105, h: FLOOR_Y - 92, name: "мокрая штора" },
@@ -195,14 +195,12 @@ const levels = [
     ],
     waterStations: [{ x: 220, y: FLOOR_Y - 46, w: 58, h: 38, name: "миска с водой" }],
     targets: [
-      { x: 340, y: FLOOR_Y - 46, w: 54, h: 42, name: "миска с едой", icon: "bowl", marked: false },
-      { x: 520, y: FLOOR_Y - 46, w: 54, h: 42, name: "тапок хозяина", icon: "shoe", marked: false },
-      { x: 650, y: FLOOR_Y - 100, w: 56, h: 46, name: "ключи на лавке", icon: "box", marked: false },
-      { x: 1040, y: FLOOR_Y - 120, w: 76, h: 48, name: "диванная подушка", icon: "pillow", marked: false },
-      { x: 1500, y: FLOOR_Y - 52, w: 70, h: 52, name: "банка у шторы", icon: "cabinet", marked: false },
-      { x: 2100, y: FLOOR_Y - 56, w: 72, h: 54, name: "пакет наполнителя", icon: "bag", marked: false },
-      { x: 1850, y: FLOOR_Y - 143, w: 68, h: 48, name: "чайник на тумбе", icon: "kettle", marked: false },
-      { x: 2900, y: FLOOR_Y - 58, w: 74, h: 56, name: "телевизор", icon: "tv", marked: false },
+      { x: 520, w: 54, h: 42, name: "тапок хозяина", icon: "shoe" },
+      { x: 650, w: 56, h: 46, name: "ключи на лавке", icon: "box" },
+      { x: 1040, w: 76, h: 48, name: "диванная подушка", icon: "pillow" },
+      { x: 1500, w: 70, h: 52, name: "банка у шторы", icon: "cabinet" },
+      { x: 2100, w: 72, h: 54, name: "пакет наполнителя", icon: "bag" },
+      { x: 1850, w: 68, h: 48, name: "чайник на тумбе", icon: "kettle" },
     ],
   },
   {
@@ -231,15 +229,14 @@ const levels = [
     ],
     waterStations: [{ x: 220, y: FLOOR_Y - 46, w: 58, h: 38, name: "миска с водой" }],
     targets: [
-      { x: 340, y: FLOOR_Y - 46, w: 54, h: 42, name: "миска с едой", icon: "bowl", marked: false },
-      { x: 470, y: FLOOR_Y - 46, w: 54, h: 42, name: "кроссовки у входа", icon: "shoe", marked: false },
-      { x: 850, y: FLOOR_Y - 46, w: 54, h: 42, name: "кроссовки у лавки", icon: "shoe", marked: false },
-      { x: 660, y: FLOOR_Y - 104, w: 54, h: 42, name: "кроссовки на лавке", icon: "shoe", marked: false },
-      { x: 1220, y: FLOOR_Y - 138, w: 54, h: 42, name: "кроссовки на шкафчике", icon: "shoe", marked: false },
-      { x: 1660, y: FLOOR_Y - 46, w: 54, h: 42, name: "кроссовки у шторы", icon: "shoe", marked: false },
-      { x: 2040, y: FLOOR_Y - 118, w: 54, h: 42, name: "кроссовки на диване", icon: "shoe", marked: false },
-      { x: 2430, y: FLOOR_Y - 46, w: 54, h: 42, name: "кроссовки у дальней стены", icon: "shoe", marked: false },
-      { x: 2910, y: FLOOR_Y - 122, w: 54, h: 42, name: "кроссовки на кровати", icon: "shoe", marked: false },
+      { x: 450, w: 54, h: 42, name: "кроссовки у входа", icon: "shoe" },
+      { x: 850, w: 54, h: 42, name: "кроссовки у лавки", icon: "shoe" },
+      { x: 660, w: 54, h: 42, name: "кроссовки на лавке", icon: "shoe" },
+      { x: 1220, w: 54, h: 42, name: "кроссовки на шкафчике", icon: "shoe" },
+      { x: 1660, w: 54, h: 42, name: "кроссовки у шторы", icon: "shoe" },
+      { x: 2040, w: 54, h: 42, name: "кроссовки на диване", icon: "shoe" },
+      { x: 2430, w: 54, h: 42, name: "кроссовки у дальней стены", icon: "shoe" },
+      { x: 2910, w: 54, h: 42, name: "кроссовки на кровати", icon: "shoe" },
     ],
   },
   {
@@ -257,10 +254,10 @@ const levels = [
       { x: 0, y: FLOOR_Y, w: WORLD.width, h: 185, type: "floor" },
     ],
     furniture: [
-      { x: 330, y: FLOOR_Y - 42, w: 330, h: 42, type: "rug" },
-      { x: 690, y: FLOOR_Y - 86, w: 410, h: 86, type: "bed" },
-      { x: 1350, y: FLOOR_Y - 72, w: 360, h: 72, type: "sofa" },
-      { x: 2170, y: FLOOR_Y - 44, w: 340, h: 44, type: "rug" },
+      { x: 330, y: FLOOR_Y - 42, w: 330, h: 42, type: "rug", targetName: "коврик у двери" },
+      { x: 690, y: FLOOR_Y - 86, w: 410, h: 86, type: "bed", targetName: "кровать хозяев" },
+      { x: 1350, y: FLOOR_Y - 72, w: 360, h: 72, type: "sofa", targetName: "диван" },
+      { x: 2170, y: FLOOR_Y - 44, w: 340, h: 44, type: "rug", targetName: "ковер в гостиной" },
       { x: 2900, y: FLOOR_Y - 88, w: 220, h: 88, type: "cabinet" },
     ],
     curtains: [
@@ -270,14 +267,9 @@ const levels = [
     waterStations: [{ x: 220, y: FLOOR_Y - 46, w: 58, h: 38, name: "миска с водой" }],
     carrier: { x: 3100, y: FLOOR_Y - 76, w: 112, h: 76, name: "переноска" },
     targets: [
-      { x: 340, y: FLOOR_Y - 46, w: 54, h: 42, name: "миска с едой", icon: "bowl", marked: false },
-      { x: 420, y: FLOOR_Y - 50, w: 82, h: 48, name: "коврик у двери", icon: "pillow", marked: false },
-      { x: 850, y: FLOOR_Y - 138, w: 82, h: 54, name: "кровать хозяев", icon: "bed", marked: false },
-      { x: 1000, y: FLOOR_Y - 136, w: 72, h: 50, name: "подушка на кровати", icon: "pillow", marked: false },
-      { x: 1500, y: FLOOR_Y - 120, w: 82, h: 52, name: "диван", icon: "couch", marked: false },
-      { x: 1860, y: FLOOR_Y - 50, w: 72, h: 50, name: "плед на полу", icon: "clothes", marked: false },
-      { x: 2310, y: FLOOR_Y - 50, w: 82, h: 48, name: "ковер в гостиной", icon: "pillow", marked: false },
-      { x: 2980, y: FLOOR_Y - 136, w: 72, h: 50, name: "последняя подушка", icon: "pillow", marked: false },
+      { x: 1000, w: 72, h: 50, name: "подушка на кровати", icon: "pillow" },
+      { x: 1860, w: 72, h: 50, name: "плед на полу", icon: "clothes" },
+      { x: 2980, w: 72, h: 50, name: "последняя подушка", icon: "pillow" },
     ],
   },
 ];
@@ -286,7 +278,21 @@ function getLevel(index) {
   return levels[clamp(index, 0, levels.length - 1)];
 }
 
-targets = getLevel(0).targets.map((target) => ({ ...target, marked: false }));
+function placeTargets(level, pieces) {
+  const loose = level.targets.map(item => {
+    const center = item.x + item.w / 2;
+    const support = pieces.find(piece => center >= piece.x && center < piece.x + piece.w);
+    return { ...item, y: (support?.y ?? FLOOR_Y) - item.h, marked: false };
+  });
+  const fixtures = pieces.filter(piece => piece.targetName).map(piece => {
+    const target = { ...piece, name: piece.targetName, fixture: true, marked: false };
+    piece.target = target;
+    return target;
+  });
+  return [...loose, ...fixtures];
+}
+
+targets = placeTargets(levels[0], levels[0].furniture.map(piece => ({ ...piece })));
 missionText.textContent = getLevel(0).title.toLowerCase();
 
 function rectsOverlap(a, b) {
@@ -310,9 +316,10 @@ function resetGame(levelIndex = currentLevelIndex) {
   const level = getLevel(currentLevelIndex);
   rooms = (level.rooms || defaultRooms).map((room) => ({ ...room }));
   platforms = (level.platforms || defaultPlatforms).map((platform) => ({ ...platform }));
-  targets = level.targets.map((target) => ({ ...target, marked: false }));
+
   waterStations = (level.waterStations || []).map((station) => ({ ...station }));
   furniture = (level.furniture || defaultFurniture).map((item) => ({ ...item }));
+  targets = placeTargets(level, furniture);
   curtains = (level.curtains || defaultCurtains).map((curtain) => ({ ...curtain }));
   carrier = level.carrier ? { ...level.carrier, open: false, caught: false } : null;
   finale = null;
@@ -366,8 +373,8 @@ function markTarget(target) {
   player.sass = clamp(player.sass - 8, 0, 100);
   stains.push({
     x: target.x + target.w / 2,
-    y: target.y + target.h - 4,
-    rx: target.w * 0.58,
+    y: target.fixture ? target.y + 6 : target.y + target.h - 4,
+    rx: Math.min(48, target.w * 0.58),
     ry: 12,
     alpha: 0.86,
   });
@@ -868,6 +875,10 @@ function drawCurtains() {
 function drawFurniture() {
   for (const item of furniture) {
     ctx.save();
+    if (item.target && !item.target.marked) {
+      ctx.shadowColor = "#ffd465";
+      ctx.shadowBlur = 14;
+    }
     if (item.type === "sofa") {
       ctx.fillStyle = "#77609a";
       roundRect(item.x, item.y + 18, item.w, item.h - 18, 14, true);
@@ -894,7 +905,7 @@ function drawFurniture() {
       ctx.fillRect(item.x + 16, item.y + 20, item.w - 32, 8);
     } else if (item.type === "shoe-rack") {
       ctx.fillStyle = "#6d5142";
-      roundRect(item.x, item.y + 10, item.w, item.h - 10, 8, true);
+      roundRect(item.x, item.y, item.w, item.h, 8, true);
       ctx.fillStyle = "#a77855";
       ctx.fillRect(item.x + 12, item.y + 18, item.w - 24, 8);
     } else if (item.type === "tv") {
@@ -1047,21 +1058,21 @@ function drawTargets() {
   for (const target of targets) {
     ctx.save();
     ctx.globalAlpha = target.marked ? 0.42 : 1;
-    const pulse = target.marked ? 0 : Math.sin(performance.now() / 170) * 2;
+    if (target.fixture) { ctx.restore(); continue; }
     const x = target.x;
-    const y = target.y + pulse;
+    const y = target.y;
 
     ctx.fillStyle = target.marked ? "#7d6b52" : "#f4dfae";
     ctx.strokeStyle = target.marked ? "#4d3f31" : "#573b2e";
     ctx.lineWidth = 4;
 
-    const sprite = objectSprites[target.icon];
+    const sprite = target.icon === "pillow" ? null : objectSprites[target.icon];
     if (sprite?.complete && sprite.naturalWidth > 0) {
       ctx.fillStyle = "rgba(61,43,41,.16)";
       ctx.beginPath();
       ctx.ellipse(x + target.w / 2, target.y + target.h, target.w * .48, 4, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.drawImage(sprite, x - 2, y - 2, target.w + 4, target.h + 4);
+      ctx.drawImage(sprite, x, y, target.w, target.h);
       if (!target.marked) {
         ctx.fillStyle = "#fff6d5";
         ctx.beginPath();
@@ -1096,7 +1107,7 @@ function drawTargets() {
       roundRect(x + 10, y + 18, target.w - 20, 15, 10, false, true);
     } else if (target.icon === "bag") {
       ctx.fillStyle = "#907044";
-      roundRect(x, y + 8, target.w, target.h, 8, true, true);
+      roundRect(x, y + 8, target.w, target.h - 8, 8, true, true);
       ctx.fillStyle = "#2b8d55";
       ctx.fillRect(x + 6, y + 16, target.w - 12, 12);
     } else if (target.icon === "bowl") {
@@ -1112,7 +1123,7 @@ function drawTargets() {
       ctx.stroke();
     } else if (target.icon === "pillow") {
       ctx.fillStyle = "#f2b3a8";
-      roundRect(x, y + 6, target.w, target.h, 14, true, true);
+      roundRect(x, y + 6, target.w, target.h - 6, 14, true, true);
     } else if (target.icon === "tv") {
       ctx.fillStyle = "#17191d";
       roundRect(x, y, target.w, target.h, 5, true, true);
@@ -1156,7 +1167,7 @@ function drawPlayer() {
   const speed = Math.abs(player.vx);
   const bob = player.grounded ? Math.sin(t * 16) * Math.min(speed / 180, 1) * 3 : 0;
   const x = player.x + player.w / 2;
-  const y = player.y + player.h / 2 + bob;
+  const y = player.y + player.h - 47 + bob;
   const dir = player.dir;
 
   ctx.save();
