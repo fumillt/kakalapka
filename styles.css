@@ -465,6 +465,17 @@ kbd {
   }
 }
 
+@media (max-width: 760px) {
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .shell.is-playing .touch-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.3fr) minmax(0, 2fr);
+    gap: 6px;
+  }
+  .touch-controls .move-pad, .touch-controls .action-pad { display: contents; }
+  .touch-controls .touch-button { width: 100%; padding: 0; font-size: 1rem; }
+}
+
 @media (max-width: 420px) {
   :root {
     --controls-height: 104px;

@@ -83,8 +83,9 @@ let viewportWorldWidth = 1280;
 
 function resizeCanvasToDisplay() {
   const rect = canvas.getBoundingClientRect();
-  const width = Math.max(1, Math.round(rect.width));
-  const height = Math.max(1, Math.round(rect.height));
+  const density = Math.min(window.devicePixelRatio || 1, 2);
+  const width = Math.max(1, Math.round(rect.width * density));
+  const height = Math.max(1, Math.round(rect.height * density));
   if (canvas.width !== width || canvas.height !== height) {
     canvas.width = width;
     canvas.height = height;
@@ -197,9 +198,9 @@ const levels = [
       { x: 340, y: FLOOR_Y - 46, w: 54, h: 42, name: "миска с едой", icon: "bowl", marked: false },
       { x: 520, y: FLOOR_Y - 46, w: 54, h: 42, name: "тапок хозяина", icon: "shoe", marked: false },
       { x: 650, y: FLOOR_Y - 100, w: 56, h: 46, name: "ключи на лавке", icon: "box", marked: false },
-      { x: 1040, y: FLOOR_Y - 48, w: 76, h: 48, name: "диванная подушка", icon: "pillow", marked: false },
+      { x: 1040, y: FLOOR_Y - 120, w: 76, h: 48, name: "диванная подушка", icon: "pillow", marked: false },
       { x: 1500, y: FLOOR_Y - 52, w: 70, h: 52, name: "банка у шторы", icon: "cabinet", marked: false },
-      { x: 1910, y: FLOOR_Y - 56, w: 72, h: 54, name: "пакет наполнителя", icon: "bag", marked: false },
+      { x: 2100, y: FLOOR_Y - 56, w: 72, h: 54, name: "пакет наполнителя", icon: "bag", marked: false },
       { x: 1850, y: FLOOR_Y - 143, w: 68, h: 48, name: "чайник на тумбе", icon: "kettle", marked: false },
       { x: 2900, y: FLOOR_Y - 58, w: 74, h: 56, name: "телевизор", icon: "tv", marked: false },
     ],
@@ -232,7 +233,7 @@ const levels = [
     targets: [
       { x: 340, y: FLOOR_Y - 46, w: 54, h: 42, name: "миска с едой", icon: "bowl", marked: false },
       { x: 470, y: FLOOR_Y - 46, w: 54, h: 42, name: "кроссовки у входа", icon: "shoe", marked: false },
-      { x: 650, y: FLOOR_Y - 46, w: 54, h: 42, name: "кроссовки под лавкой", icon: "shoe", marked: false },
+      { x: 850, y: FLOOR_Y - 46, w: 54, h: 42, name: "кроссовки у лавки", icon: "shoe", marked: false },
       { x: 660, y: FLOOR_Y - 104, w: 54, h: 42, name: "кроссовки на лавке", icon: "shoe", marked: false },
       { x: 1220, y: FLOOR_Y - 138, w: 54, h: 42, name: "кроссовки на шкафчике", icon: "shoe", marked: false },
       { x: 1660, y: FLOOR_Y - 46, w: 54, h: 42, name: "кроссовки у шторы", icon: "shoe", marked: false },
@@ -742,6 +743,7 @@ function drawWorld() {
       ctx.fillRect(x, 88, 2, FLOOR_Y - 118);
     }
 
+    drawWindow(room.x + 110, room.trim);
     ctx.fillStyle = "rgba(34, 26, 21, 0.55)";
     ctx.font = "700 26px system-ui, sans-serif";
     ctx.fillText(room.name, room.x + 34, 76);
@@ -757,6 +759,44 @@ function drawWorld() {
     ctx.lineTo(x + 54, WORLD.height);
     ctx.stroke();
   }
+}
+
+function drawWindow(x, trim) {
+  ctx.save();
+  ctx.translate(x, 190);
+  ctx.fillStyle = "rgba(69,55,49,.17)";
+  roundRect(7, 8, 210, 184, 7, true);
+  ctx.fillStyle = "#fff4dc";
+  roundRect(0, 0, 210, 184, 7, true);
+  const sky = ctx.createLinearGradient(0, 8, 0, 174);
+  sky.addColorStop(0, "#80bfcc");
+  sky.addColorStop(1, "#ffe0ab");
+  ctx.fillStyle = sky;
+  ctx.fillRect(8, 8, 194, 166);
+  ctx.fillStyle = "#fff1c2";
+  ctx.beginPath();
+  ctx.arc(158, 49, 22, 0, Math.PI * 2);
+  ctx.fill();
+  for (let i = 0; i < 6; i++) {
+    const top = 97 + (i * 17 + x) % 42;
+    ctx.fillStyle = i % 2 ? "#819fa3" : "#94acac";
+    ctx.fillRect(8 + i * 32, top, 33, 174 - top);
+    ctx.fillStyle = "#ffdfac";
+    for (let row = top + 8; row < 165; row += 17) ctx.fillRect(16 + i * 32, row, 8, 7);
+  }
+  ctx.fillStyle = "#fff4dc";
+  ctx.fillRect(100, 8, 7, 166);
+  ctx.fillRect(8, 71, 194, 6);
+  ctx.fillStyle = trim;
+  roundRect(-8, 178, 226, 11, 4, true);
+  ctx.fillStyle = "rgba(255,236,180,.22)";
+  ctx.beginPath();
+  ctx.moveTo(10, 190);
+  ctx.lineTo(200, 190);
+  ctx.lineTo(370, 456);
+  ctx.lineTo(165, 456);
+  ctx.fill();
+  ctx.restore();
 }
 
 function drawWaterStations() {
@@ -928,8 +968,7 @@ function drawCarrier(coverPlayer) {
     ctx.stroke();
     ctx.restore();
 
-    ctx.fillStyle = "#b97b54";
-    roundRect(x + 20, y + 24 - (1 - slam) * 40, carrier.w - 40, carrier.h - 26, 8, true);
+    // Leave the centre of the grille transparent.
     ctx.strokeStyle = "#4c3129";
     ctx.lineWidth = 5;
     roundRect(x + 20, y + 24 - (1 - slam) * 40, carrier.w - 40, carrier.h - 26, 8, false, true);
@@ -943,16 +982,18 @@ function drawCarrier(coverPlayer) {
     }
     if (finale && finale.time > 0.65) {
       const reach = Math.min(1, (finale.time - 0.65) / 0.55);
-      const leftStart = x - 170 + reach * 150;
-      const rightStart = x + carrier.w + 170 - reach * 150;
+      const leftStart = cameraX - 18;
+      const rightStart = cameraX + viewportWorldWidth + 18;
+      const leftPalm = leftStart + (x + 5 - leftStart) * reach;
+      const rightPalm = rightStart + (x + carrier.w - 5 - rightStart) * reach;
       ctx.strokeStyle = "#f1d8bd";
       ctx.lineWidth = 13;
       ctx.lineCap = "round";
       ctx.beginPath();
       ctx.moveTo(leftStart, y + 28);
-      ctx.quadraticCurveTo(x - 58, y - 12, x - 20, y + 20);
+      ctx.quadraticCurveTo((leftStart + leftPalm) / 2, y - 12, leftPalm, y + 32);
       ctx.moveTo(rightStart, y + 28);
-      ctx.quadraticCurveTo(x + carrier.w + 58, y - 12, x + carrier.w + 20, y + 20);
+      ctx.quadraticCurveTo((rightStart + rightPalm) / 2, y - 12, rightPalm, y + 32);
       ctx.stroke();
     }
   }
@@ -1016,8 +1057,10 @@ function drawTargets() {
 
     const sprite = objectSprites[target.icon];
     if (sprite?.complete && sprite.naturalWidth > 0) {
-      ctx.fillStyle = target.marked ? "rgba(91, 73, 52, 0.66)" : "rgba(255, 248, 227, 0.86)";
-      roundRect(x - 8, y - 8, target.w + 16, target.h + 16, 12, true, true);
+      ctx.fillStyle = "rgba(61,43,41,.16)";
+      ctx.beginPath();
+      ctx.ellipse(x + target.w / 2, target.y + target.h, target.w * .48, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
       ctx.drawImage(sprite, x - 2, y - 2, target.w + 4, target.h + 4);
       if (!target.marked) {
         ctx.fillStyle = "#fff6d5";
@@ -1248,12 +1291,19 @@ function loop(now) {
 }
 
 window.addEventListener("keydown", (event) => {
+  if (!running) return;
   const key = event.key.toLowerCase();
   if (["arrowleft", "arrowright", "arrowup", " ", "a", "d", "w", "e", "ф", "в", "ц", "у"].includes(key)) {
     event.preventDefault();
   }
   if (!keys.has(key)) justPressed.add(key);
   keys.add(key);
+});
+
+window.addEventListener("blur", () => {
+  keys.clear();
+  justPressed.clear();
+  for (const button of touchButtons) button.classList.remove("is-held");
 });
 
 window.addEventListener("keyup", (event) => {
