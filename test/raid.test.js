@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {act, chapters, createRaid, exitX, names, nearby, step} from "../src/raid.js";
+import {act, available, chapters, createRaid, exitX, names, nearby, step} from "../src/raid.js";
 
 const dt = 1/120;
 function wait(s, seconds) {
@@ -9,10 +9,12 @@ function wait(s, seconds) {
 
 // Stop a little early so that the last few frames of deceleration line up with the prop.
 function walkTo(s,x) {
-  const dir=Math.sign(x-s.x);
-  for(let i=0;i<600 && (x-s.x)*dir>0.3;i++) step(s,dt,dir,false,false);
-  wait(s,0.6);
-  assert.ok(Math.abs(s.x-x)<0.31, `missed ${x} at ${s.x}`);
+  for(let i=0;i<1800;i++) {
+    const dir=Math.abs(s.x-x)>0.302?Math.sign(x-s.x):0;
+    if(!s.task && !dir && !s.vx && s.grounded) return;
+    step(s,dt,dir,false,false);
+  }
+  assert.fail(`missed ${x} at ${s.x}`);
 }
 
 function jump(s,twice) {
@@ -27,6 +29,7 @@ function jump(s,twice) {
 for(const [i,chapter] of chapters.entries()) {
   test(chapter.title+" is finishable without curtains",()=>{
     const s=createRaid(i);
+    if(s.trip) wait(s,15);
     assert.equal(s.water,50);
     assert.equal(s.y,0);
     assert.equal(act(s),"drink");
@@ -36,11 +39,18 @@ for(const [i,chapter] of chapters.entries()) {
     assert.notEqual(nearby(s),"exit");
     if (s.chapter.carrier) jump(s,false);
     assert.equal(s.finish,0);
-    for(const target of s.targets) {
+    for(let n=0;n<24 && s.score<s.targets.length;n++) {
+      if(s.water<14) {
+        walkTo(s,1.3);
+        assert.equal(act(s),"drink");
+        wait(s,0.5);
+      }
+      const target=s.targets.find(t=>available(s,t));
       assert.ok(names[target.kind]);
       walkTo(s,target.x);
       const top=target.y+target.h;
       if(top && s.y<top) jump(s,top>2);
+      if(s.task || Math.abs(target.x-s.x)>0.33) continue;
       assert.equal(s.y,top);
       assert.equal(nearby(s),target);
       assert.equal(act(s),"mark");
@@ -59,6 +69,7 @@ for(const [i,chapter] of chapters.entries()) {
 
   test(chapter.title+" has two optional curtains",()=>{
     const s=createRaid(i);
+    if(s.trip) wait(s,15);
     assert.equal(s.curtains.length,2);
     for(const curtain of s.curtains) {
       walkTo(s,curtain.x);
@@ -93,6 +104,7 @@ test("water only refills at the bowl, waste costs water, an empty attempt leaves
 
 test("a high shelf needs a second jump",()=>{
   const s=createRaid(1);
+  wait(s,8);
   const shelf=s.surfaces.find(t=>t.kind==="shelf");
   walkTo(s,shelf.x);
   jump(s,false);

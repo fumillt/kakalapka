@@ -2,8 +2,11 @@ import * as T from "three";
 import {group,mesh,oval,pipe,disposeScene} from "./shapes.js";
 import {makeRoom,exitModel} from "./room.js";
 import {makeCat} from "./cat.js";
-import {makeObject,bowl} from "./models.js";
-import {exitX,bowlX,nearby} from "./raid.js";
+import {makeObject} from "./models.js";
+import {exitX,nearby,available} from "./raid.js";
+import {makeEvents} from "./events.js";
+import {makeTaxi} from "./taxi.js";
+import {cover,cylinder} from "./scenes.js";
 
 function marker(root, color) {
   const sign=group(root);
@@ -64,7 +67,7 @@ export function makeView(canvas) {
   const root=group(scene);
   const sun=new T.DirectionalLight(0xffe6cc,2.13);
   sun.castShadow=true;
-  Object.assign(sun.shadow.camera,{left:-10,right:10,bottom:-8,top:8,near:0.2,far:45});
+  Object.assign(sun.shadow.camera,{left:-14,right:14,bottom:-12,top:12,near:0.2,far:45});
   sun.shadow.mapSize.set(1024,1024);
   sun.shadow.bias=-0.00028;
   sun.shadow.normalBias=0.029;
@@ -72,7 +75,8 @@ export function makeView(canvas) {
   const bounce=new T.DirectionalLight(0xfff4e3,1.05);
   bounce.position.set(1,4,-3);
   scene.add(bounce);
-  let width,height,center,level,animateCat,ending,exitSign;
+  let width,height,center,level,animateCat,ending,exitSign,events,display,aspect;
+  let scenery=[];
   let visuals=[],stains=[],spray=[];
 
   function resize() {
@@ -80,7 +84,7 @@ export function makeView(canvas) {
     if(!w||!h) return;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2, 1850/w,1650/h));
     renderer.setSize(w,h,false);
-    const aspect=w/h;
+    aspect=w/h;
     width=T.MathUtils.clamp(8.47*aspect,6.45,22.4);
     height=width/aspect;
     camera.left=-width/2;
@@ -92,12 +96,23 @@ export function makeView(canvas) {
   new ResizeObserver(resize).observe(canvas);
   resize();
 
-  function load(s) {
+  function present(mode) {
     disposeScene(root);
+    scene.fog=null;
+    visuals=[];stains=[];spray=[];scenery=[];
+    animateCat=ending=events=exitSign=null;
+    sun.position.set(0,9,5.4);
+    sun.target.position.set(mode==="home"?5:0,0,0);
+    display=mode==="home"?cover(scene,root):mode==="result"?cylinder(scene,root):mode==="trip"?makeTaxi(scene,root):null;
+  }
+  function load(s) {
+    present(s.trip?"trip":"play");
     level=s;
+    if(s.trip) return;
     scene.background.set(s.chapter.colors[0]);
     const windows=makeRoom(root,s);
-    bowl(root,bowlX);
+    events=makeEvents(root,s);
+    if(s.chapter.car) root.traverse(p=>{if(p.material?.map?.userData.ride) scenery.push(p.material.map);});
     visuals=s.props.map(item=>{
       const cloth=item.kind==="curtain";
       const {p,height:top}=cloth?{p:windows.get(item),height:2.56}:makeObject(root,item,s.chapter);
@@ -120,15 +135,21 @@ export function makeView(canvas) {
     spray=Array.from({length:13},()=>oval(root,0xffd139,0,0,0,0.041,0.068,0.041));
     stains=[];
     center=width/2;
-    draw(0,false);
+    draw(0);
   }
 
-  function draw(dt,gold) {
+  function draw(dt) {
     const s=level;
     if(!s) return;
+    if(s.trip) {
+      renderer.render(scene,display(s.trip,aspect));
+      return;
+    }
     const t=s.time;
-    const focus=T.MathUtils.clamp(s.x+s.vx*0.088,width/2,exitX+1.96-width/2);
-    center=T.MathUtils.clamp(T.MathUtils.damp(center,focus,9,dt),width/2,exitX+1.96-width/2);
+    events();
+    for(const map of scenery) map.offset.x=t*0.33;
+    const focus=T.MathUtils.clamp(s.x,width/2,exitX+1.96-width/2);
+    center=T.MathUtils.clamp(T.MathUtils.damp(center,focus,12,dt),width/2,exitX+1.96-width/2);
     const closeup=(s.chapter.carrier || s.chapter.doctor) ? T.MathUtils.smoothstep(s.finish,0,0.5) : 0;
     center=T.MathUtils.lerp(center,exitX-(s.chapter.doctor?0.58:0),closeup);
     const zoom=1+closeup*(s.chapter.carrier?0.41:0.26);
@@ -140,12 +161,13 @@ export function makeView(canvas) {
       (s.chapter.carrier?1.32:1.04)+(s.chapter.carrier?1.65*T.MathUtils.smoothstep(s.finish,1.21,2.38):0),closeup);
     camera.position.set(center,viewY+5.25,20);
     camera.lookAt(center,viewY,0);
-    sun.position.set(center-5,10,5.4);
-    sun.target.position.set(center,0,0);
+    // Keep the light fixed in world space so the shadows don't crawl as the camera follows.
+    sun.position.set(7,10,5.4);
+    sun.target.position.set(12,0,0);
     const current=nearby(s);
     for(const {p,item,sign,top,glowing,cloth} of visuals) {
       const wave=Math.sin(t*3.6+item.x);
-      sign.visible=!!glowing.length && !item.marked;
+      sign.visible=!!glowing.length && (cloth?!item.marked:available(s,item));
       const active=item===current;
       const offset=active && !cloth ? Math.max(item.y+top,s.y+1.94) : item.y+top;
       sign.position.set(item.x,offset+0.349+wave*0.055,cloth?-1.47:0.28);
@@ -157,7 +179,7 @@ export function makeView(canvas) {
     exitSign.visible=s.score===s.targets.length && !s.finish;
     exitSign.position.set(exitX,s.chapter.carrier?2.36:3.98+Math.sin(t*3)*0.07,-0.41);
     ending(width/zoom,center);
-    const depth=animateCat(s,dt,gold);
+    const depth=animateCat(s,dt);
     while(stains.length<s.puddles.length) {
       const stain=s.puddles[stains.length];
       const pool=group(root,stain.x,stain.y+0.074,0.512);
@@ -167,6 +189,8 @@ export function makeView(canvas) {
       stains.push(pool);
     }
     stains.forEach((p,i)=>{
+      p.visible=i<s.puddles.length;
+      if(!p.visible) return;
       const {x,y,start}=s.puddles[i];
       p.position.set(x,y+0.074,y?0.51:1.55);
       p.scale.setScalar(T.MathUtils.smoothstep(t-start,0,0.32));
@@ -179,5 +203,7 @@ export function makeView(canvas) {
     });
     renderer.render(scene,camera);
   }
-  return {load,draw,resize};
+  return {load,draw,resize,present,
+    home:dt=>renderer.render(scene,display(dt,aspect)),
+    result:(pct,t)=>renderer.render(scene,display(pct,t,aspect))};
 }

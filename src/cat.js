@@ -1,5 +1,5 @@
 import * as T from "three";
-import {group,mesh,oval,cyl,pipe,shade,brass,dark} from "./shapes.js";
+import {group,mesh,oval,cyl,pipe,shade} from "./shapes.js";
 import {groundBelow} from "./raid.js";
 
 const seal = 0x39232a, cocoa = 0x67423b, milk = 0xfff5e3;
@@ -47,17 +47,12 @@ export function makeCat(scene,carrier) {
         new T.Color(seal).lerp(new T.Color(0xf5d3a8),T.MathUtils.smoothstep(y,-0.61,0.64)));
       oval(leg,cocoa,0,-0.41,0,0.103,0.142,0.095);
       oval(leg,milk,0.038,-0.524,0,0.143,0.087,0.113);
-      legs.push({leg,phase:side*end});
+      legs.push({leg,phase:side*end,end});
     }
   }
   const tail = group(body,-0.63,0.035,0);
   pipe(tail,seal,0.087,[[0,0,0],[-0.26,0.14,0],[-0.39,0.66,-0.05],[-0.6,0.78,0],[-0.74,0.68,0.06]]);
   oval(tail,seal,-0.74,0.68,0.06,0.087,0.087,0.087);
-  const collar = cyl(body,0xc34840,0.43,0.235,0,0.347,0.35,0.106);
-  collar.material=collar.material.clone();
-  const charm = cyl(body,brass,0.448,0.124,0.35,0.075,0.075,0.038);
-  charm.rotation.x = Math.PI/2;
-  const medal = oval(body,brass,0.44,0.105,-0.357,0.076,0.076,0.024);
   const head = group(body,0.51,0.575,0);
   coat(head,[0,0,0],[0.526,0.467,0.464],(x,y,z) => {
     const mask = Math.hypot(x*1.12,(y+0.14)*0.94);
@@ -87,20 +82,22 @@ export function makeCat(scene,carrier) {
   oval(head,0x251823,0,-0.109,0.503,0.067,0.047,0.038);
 
   let stride = 0, depth = 1.53;
-  return (s,dt,gold) => {
+  return (s,dt) => {
     const t = s.time;
     const run = Math.min(1,Math.abs(s.vx)/5);
-    const crouch = s.action ? Math.sin(Math.PI * Math.min(1,s.action/0.4)) : 0;
-    const drink = s.effect === "drink";
+    const eating = s.task?.type==="meal" && s.task.ready;
+    const scratch = s.task?.type==="scratch";
+    const crouch = eating ? 0.9+0.12*Math.sin(t*16) : s.action ? Math.sin(Math.PI * Math.min(1,s.action/0.4)) : 0;
+    const drink = s.effect === "drink" || eating;
     const climb = s.climbing;
     // Run in front of solid furniture, move onto its top during a jump.
     const top = groundBelow(s,s.x);
     depth = T.MathUtils.damp(depth,climb ? -0.85 : top || s.y>1.82 ? 0.39 : 1.53,18,dt);
     pivot.position.set(s.x,s.y+0.018,depth);
-    cat.rotation.y = T.MathUtils.damp(cat.rotation.y, s.facing===1 ? 0 : -Math.PI,19,dt);
+    cat.rotation.y = s.title ? -2.62 : T.MathUtils.damp(cat.rotation.y, s.facing===1 ? 0 : -Math.PI,19,dt);
     stride += dt*(run*17+(climb?13:0));
     body.position.y = 0.64 + Math.sin(t*3)*0.013 + run*Math.sin(stride*2)*0.035 - crouch*0.12;
-    body.rotation.z = climb ? 0.85 : T.MathUtils.clamp(s.vy*0.024,-0.19,0.23) - (drink?0.64:0)*crouch;
+    body.rotation.z = scratch ? 0.5 : climb ? 0.85 : T.MathUtils.clamp(s.vy*0.024,-0.19,0.23) - (drink?0.64:0)*crouch;
     const inside=!!(carrier && s.finish);
     if(inside && head.parent!==carrier) {
       carrier.add(head);
@@ -109,19 +106,20 @@ export function makeCat(scene,carrier) {
     }
     const look = drink ? 1.48 : 0.43+run*0.86;
     head.rotation.y = inside ? Math.sin(t*5)*0.13 : Math.cos(cat.rotation.y)*look-cat.rotation.y;
+    if(s.title) {
+      head.rotation.y=-cat.rotation.y-0.18+0.13*Math.sin(t*1.35);
+      head.scale.setScalar(1.13);
+    }
     head.rotation.z = Math.sin(t*2)*0.044;
-    head.rotation.x = -0.04+0.5*crouch*Number(drink);
+    head.rotation.x = s.title ? -0.18 : -0.04+0.5*crouch*Number(drink);
     for(const eye of eyes) eye.scale.y = Math.abs(t%4.6-3.7)<0.075 ? 0.08 : 1;
     tail.rotation.x = Math.sin(t*3.1)*0.28;
     tail.rotation.z = Math.sin(t*2)*0.16 + run*0.5;
-    for(const {leg,phase} of legs) {
+    for(const {leg,phase,end} of legs) {
       leg.rotation.z = phase*Math.sin(stride)*0.64*(climb?1:run) + (climb?0.8:0);
+      if(scratch && end===1) leg.rotation.z=1.84+phase*Math.sin(t*27)*0.64;
       leg.scale.y = s.grounded ? 1-crouch*0.12 : 0.8;
     }
-    collar.material.color.set(gold?0xffbe28:0xc34840);
-    collar.scale.y=gold?1.69:1;
-    medal.scale.set(gold?0.116:0.076,gold?0.116:0.076,0.024);
-    charm.scale.setScalar(gold?1.55:1);
     shadow.position.set(s.x,top+0.023,depth);
     shadow.scale.x = 2.4/(1+0.24*(s.y-top));
     cat.visible = shadow.visible = !inside;

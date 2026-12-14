@@ -60,7 +60,7 @@ function wallpaper(color) {
   return new T.MeshStandardMaterial({color,map});
 }
 
-function view(night) {
+function view(night,ride=false) {
   const rand=randomSequence();
   const map = texture((ctx,w,h)=>{
     const gradient=ctx.createLinearGradient(0,0,0,h);
@@ -91,6 +91,7 @@ function view(night) {
       circle(x,523+rand()*156-Math.abs(x-265)*0.43,13+rand()*33,["#568d76","#92bd72","#b9d479","#6da27a"][i%4]);
     }
   },512,660);
+  if(ride) map.userData.ride=true;
   return new T.MeshBasicMaterial({map});
 }
 
@@ -119,7 +120,7 @@ function addWindow(p,s,panels) {
   const x = s.chapter.window;
   const frame=group(p,x,0,-2.39);
   box(frame,cream,0,3.54,0,4.22,4.57,0.17,0.055);
-  panel(frame,view(s.index===2||s.index===8),0,3.53,0.093,3.96,4.28);
+  panel(frame,view(s.index===2||s.index===8||s.chapter.car,s.chapter.car),0,3.53,0.093,3.96,4.28);
   box(frame,cream,0,3.55,0.14,0.088,4.35,0.089);
   box(frame,cream,0,4.35,0.14,4,0.089,0.089);
   box(frame,cream,0,1.33,0.16,4.29,0.168,0.44,0.039);
@@ -290,16 +291,26 @@ export function makeRoom(root,s) {
   if(c.car) {
     for(const x of [3,16,22]) {
       box(room,dark,x,3.93,-2.361,5.61,3.45,0.16,0.079);
-      panel(room,view(true),x,3.93,-2.26,5.3,3.1);
+      panel(room,view(true,true),x,3.93,-2.26,5.3,3.1);
       box(room,dark,x,1.97,-2.19,5.79,0.45,0.56,0.21);
     }
     box(room,dark,12,6.25,-2.22,40,0.88,0.52,0.25);
+    box(room,0xffbe19,12,1.37,-2.14,40,0.79,0.08);
+    for(let i=0;i<86;i++) box(room,dark,-1+i*0.33,1.55-i%2*0.338,-2.088,0.333,0.339,0.052);
+    mesh(room,new T.TorusGeometry(0.83,0.084,8,36),dark,21.83,1.93,-0.662);
+    for(let i=0;i<3;i++){
+      const spoke=group(room,21.83,1.93,-0.662);
+      spoke.rotation.z=i*2.094;
+      box(spoke,dark,0,-0.39,0,0.112,0.78,0.089);
+    }
+    oval(room,dark,21.83,1.93,-0.65,0.242,0.242,0.097);
   } else if(c.clinic) {
     clinicDecor(room,s);
   } else if(s.index===4) {
     for (const x of [2.4,5.73,14.55,18,21.4]) supplies(room,x,true);
   } else {
     for(const [x,photo] of [[1.46,"portrait"],[9.2,"floor"],[15,"towel"],[20,"sink"]]) {
+      if(location.protocol==="file:" || s.title) continue;
       if(Math.abs(x-c.window)<3.35) continue;
       portrait(room,x,3.91,1.47,photo);
       if(x>3) portrait(room,x+1.49,3.59,0.91,"portrait");

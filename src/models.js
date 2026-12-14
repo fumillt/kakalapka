@@ -63,19 +63,6 @@ export function luggage(p,w,h,color) {
   pipe(p,dark,0.039,[[-0.2,h,0],[-0.17,h+0.14,0],[0.17,h+0.14,0],[0.2,h,0]]);
 }
 
-export function bowl(parent,x) {
-  const p = group(parent,x,0,1.56);
-  shade(p,0,0,0,1.64,1.08);
-  cyl(p,0x15699c,0,0.159,0,0.476,0.594,0.297);
-  cyl(p,0x72d9eb,0,0.297,0,0.48,0.495,0.065);
-  cyl(p,0x1d7bc2,0,0.334,0,0.409,0.409,0.02);
-  oval(p,0xa7eeff,0,0.348,0,0.397,0.016,0.389);
-  oval(p,paper,-0.175,0.37,0.139,0.101,0.012,0.036);
-  oval(p,paper,0,0.143,0.548,0.092,0.071,0.016);
-  for(const x of [-0.093,0,0.093]) oval(p,paper,x,0.241-Math.abs(x)*0.25,0.522,0.031,0.036,0.019);
-  bake(p);
-}
-
 export function makeObject(root,item,chapter) {
   const {kind,x,y,w,h} = item;
   const p = group(root,x,y,w ? 0 : y ? -0.23 : 0.56);
