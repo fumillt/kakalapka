@@ -1,0 +1,16 @@
+{
+  "name": "kakalapka",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/game.js --bundle --minify --legal-comments=linked --outfile=assets/raid.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "lucide": "0.468.0",
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.0"
+  }
+}

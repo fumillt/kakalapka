@@ -1,97 +1,59 @@
 <!doctype html>
 <html lang="ru">
-  <head>
-    <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
-    />
-    <title>Какалапочка: домашний рейд</title>
-    <link rel="stylesheet" href="./styles.css?v=curtain-carrier-2" />
-  </head>
-  <body>
-    <main class="shell">
-      <div class="hud" aria-live="polite">
-        <div class="brand">
-          <img data-kakalapka-image="close" src="./assets/screenshots/kakalapka-close.jpeg" alt="Какалапочка" />
-          <div>
-            <strong>Какалапочка</strong>
-            <span id="missionText">операция: весь дом мой</span>
-          </div>
-        </div>
-
-        <div class="meters">
-          <div class="meter">
-            <span>Предметы</span>
-            <strong id="scoreText">0 / 0</strong>
-          </div>
-          <div class="meter">
-            <span>Моча</span>
-            <strong id="sassText">100%</strong>
-          </div>
-        </div>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#183442">
+  <title>Какалапочка · Когти и последствия</title>
+  <link rel="stylesheet" href="./styles.css?v=raid3d1">
+</head>
+<body>
+  <main>
+    <canvas id="game" aria-label="Какалапочка, трёхмерный платформер"></canvas>
+    <header>
+      <button class="brand" id="map" title="Выбор уровня" aria-label="Выбор уровня">
+        <img src="./assets/cat/portrait.jpeg" alt="">
+        <span>Какалапочка<small id="level"></small></span>
+      </button>
+      <div class="stats">
+        <span class="stat" title="Помечено предметов"><i data-icon="Gem"></i><b id="score"></b></span>
+        <span class="stat" title="Шторы · дополнительное задание"><i data-icon="Blinds"></i><b id="bonus"></b></span>
+        <span class="stat water" title="Запас мочи"><i data-icon="Droplet"></i><span class="track"><span id="fill"></span></span><b id="water"></b></span>
       </div>
-
-      <section class="game-wrap" aria-label="Какалапочка: домашний рейд">
-        <canvas id="game" width="1280" height="720"></canvas>
-      </section>
-
-      <div class="toast is-visible" id="toast">Найди предмет или залезь на штору</div>
-
-      <div class="overlay is-visible" id="startOverlay">
-        <div class="panel">
-          <img
-            data-kakalapka-image="cabinet"
-            src="./assets/screenshots/kakalapka-cabinet.jpeg"
-            alt="Какалапочка сидит на шкафу"
-          />
-          <div>
-            <h1>Какалапочка: домашний рейд</h1>
-            <p>
-              Управляй кнопками снизу: беги по дому, залезай на мебель и пометь все
-              подозрительно важное, пока хозяева ничего не поняли.
-            </p>
-            <div class="mobile-guide" aria-label="Подсказки для телефона">
-              <div><span class="control-pair"><kbd>◀</kbd><kbd>▶</kbd></span><span>бегать</span></div>
-              <div><span class="control-pair"><kbd>Прыг</kbd></span><span>прыжок и второй прыжок в воздухе</span></div>
-              <div><span class="control-pair"><kbd>Ползти</kbd></span><span>у шторы зажми кнопку, чтобы карабкаться вверх</span></div>
-              <div><span class="control-pair"><kbd>Обоссать</kbd></span><span>пометить предмет рядом или сделать лужу</span></div>
-            </div>
-            <p class="desktop-hint">Клавиатура: A/D - бег, W/Space - прыжок, E - действие.</p>
-            <button id="startButton" type="button">Начать рейд</button>
-          </div>
-        </div>
+      <div class="tools">
+        <button id="sound" class="round" title="Звук"><i data-icon="Volume2"></i></button>
+        <button id="pause" class="round" aria-label="Пауза" title="Пауза"><i data-icon="Pause"></i></button>
       </div>
-
-      <div class="overlay" id="winOverlay">
-        <div class="panel">
-          <img
-            data-kakalapka-image="bed"
-            src="./assets/screenshots/kakalapka-bed.jpeg"
-            alt="Какалапочка отдыхает"
-          />
-          <div>
-            <h2 id="winTitle">Дом захвачен</h2>
-            <p id="winText">Все предметы помечены. Репутация Какалапочки стала легендарной.</p>
-            <button id="restartButton" type="button">Следующий уровень</button>
-          </div>
-        </div>
+    </header>
+    <nav aria-label="Управление">
+      <div class="pad">
+        <button class="round" data-key="left" aria-label="Влево" title="Влево"><i data-icon="arrow-left"></i></button>
+        <button class="round" data-key="right" aria-label="Вправо" title="Вправо"><i data-icon="arrow-right"></i></button>
       </div>
-
-      <nav class="touch-controls" aria-label="Управление игрой">
-        <div class="move-pad">
-          <button class="touch-button" data-key="a" type="button" aria-label="Бежать влево">◀</button>
-          <button class="touch-button" data-key="d" type="button" aria-label="Бежать вправо">▶</button>
-        </div>
-        <div class="action-pad">
-          <button class="touch-button jump" data-key=" " type="button" aria-label="Прыгнуть">Прыг</button>
-          <button class="touch-button mark" data-key="e" type="button" aria-label="Обоссать предмет">Обоссать</button>
-        </div>
-      </nav>
-    </main>
-
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <script src="./src/images.js?v=curtain-carrier-2"></script>
-    <script src="./src/game.js?v=room-targets-1"></script>
-  </body>
+      <output id="message" aria-live="polite">Загрузка…</output>
+      <div class="pad">
+        <button id="jump" data-key="jump"><i data-icon="chevrons-up"></i><span>Прыг</span></button>
+        <button id="action" data-key="action"><i data-icon="Droplets"></i><span>Обоссать</span></button>
+      </div>
+    </nav>
+  </main>
+  <dialog id="menu" aria-labelledby="heading">
+    <h1 id="heading"></h1>
+    <p id="story"></p>
+    <section id="tips">
+      <p><strong>Двойной прыжок</strong> · Нажми «Прыг» ещё раз в воздухе.</p>
+      <p>У шторы зажми «Ползти». Пометь обе шторы и получи золотой ошейник.</p>
+      <p>Золотые ромбы отмечают цели. Вода в начале комнаты пополняет запас.</p>
+      <p class="keyboard">A / D · бег &nbsp; Пробел · прыжок &nbsp; E · действие</p>
+    </section>
+    <div id="levels"></div>
+    <button id="primary"></button>
+    <div class="options">
+      <button id="restart">Заново</button>
+      <button id="choose">Уровни</button>
+    </div>
+  </dialog>
+  <script src="https://telegram.org/js/telegram-web-app.js" async></script>
+  <script src="./assets/raid.js?v=raid3d1" defer></script>
+</body>
 </html>
