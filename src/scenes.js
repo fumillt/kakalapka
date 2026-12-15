@@ -71,8 +71,8 @@ export function cylinder(scene,root) {
   const vessel=group(root);
   const glass=new T.MeshPhongMaterial({color:0xb8efff,transparent:true,opacity:0.21,side:T.DoubleSide,depthWrite:false,shininess:85});
   mesh(vessel,new T.CylinderGeometry(1.15,1.15,4,72,1,true),glass,0,0,0);
-  const water=cyl(vessel,new T.MeshStandardMaterial({color:0x1eafe7,roughness:0.21}),0,-2,0,1.095,1.095,1,72);
-  const surface=cyl(vessel,0x6fe7ff,0,-2,0,1.1,1.1,0.048,72);
+  const water=cyl(vessel,new T.MeshStandardMaterial({color:0xffb900,roughness:0.21}),0,-2,0,1.095,1.095,1,72);
+  const surface=cyl(vessel,0xffdf3e,0,-2,0,1.1,1.1,0.048,72);
   for(const y of [-2,2]) {
     const ring=mesh(vessel,new T.TorusGeometry(1.157,0.068,10,64),0xb3eeef,0,y,0);
     ring.rotation.x=Math.PI/2;
@@ -89,7 +89,7 @@ export function cylinder(scene,root) {
   for(const [x,y,h] of [[-0.94,0.19,1.53],[-0.94,-1.62,0.095],[-1.064,0.93,0.64]]) {
     oval(vessel,white,x,y,Math.sqrt(1.155**2-x*x),0.027,h,0.027);
   }
-  const bubbles=Array.from({length:16},(_,i)=>oval(vessel,0xa2efff,0,0,0,0.044,0.044,0.044));
+  const bubbles=Array.from({length:16},()=>oval(vessel,0xffed91,0,0,0,0.044,0.044,0.044));
   return (pct,t,aspect)=>{
     const h=aspect>1.55?11:9;
     Object.assign(camera,{top:h/2,bottom:-h/2,left:-h*aspect/2,right:h*aspect/2});

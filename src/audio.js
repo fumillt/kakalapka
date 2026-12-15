@@ -44,6 +44,9 @@ export function makeAudio(prefs) {
         break;
       case "scratch":case "clean":
         for(let i=0;i<5;i++) play(368,99,.13,.04,i*.16,"sawtooth");break;
+      case "noticed":play(480,827,.17);play(833,535,.22,.13,.16);break;
+      case "caught":case "crash":play(400,60,.68,.19,0,"triangle");break;
+      case "escape":case "unlock":play(543,818,.2);play(810,1048,.26,.1,.17);break;
       case "bump":case "chase":case "empty":play(155,57,.35,.17,0,"triangle");break;
       case "laser":play(1300,360,.32,.076);break;
       case "ready":play(810,1312,.17);break;
@@ -57,7 +60,13 @@ export function makeAudio(prefs) {
   function tick(s,dt) {
     if(!ctx || ctx.state!=="running") return;
     const now=ctx.currentTime;
-    if(s && s.grounded && Math.abs(s.vx)>1 && !s.finish) {
+    if(s?.streaming) {
+      pace-=dt;
+      if(pace<=0) {
+        note(effects,now,377+Math.sin(s.time*41)*62,165,.128,.045);
+        pace=.059;
+      }
+    } else if(s && s.grounded && Math.abs(s.vx)>1 && !s.finish) {
       pace-=dt;
       if(pace<=0) {
         note(effects,now,132,67,.062,.032);

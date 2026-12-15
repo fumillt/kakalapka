@@ -81,19 +81,35 @@ export function makeCat(scene,carrier) {
   }
   oval(head,0x251823,0,-0.109,0.503,0.067,0.047,0.038);
 
+  // Only the eyes peek through the folds, including when a chair is in front.
+  const peek=group(scene);
+  for(const side of [-1,1]) {
+    for(const [color,x,r] of [[0x241e29,0,0.133],[0x9fe5ff,0,0.105],[0x192336,0,0.057],[0xffffff,-0.03,0.026]]) {
+      const mat=new T.MeshBasicMaterial({color,transparent:true,depthTest:false,depthWrite:false});
+      const bead=oval(peek,mat,side*0.154+x,x?-x:0,0,r,r*1.25,0.03);
+      bead.renderOrder=10+peek.children.length;
+    }
+  }
   let stride = 0, depth = 1.53;
   return (s,dt) => {
     const t = s.time;
     const run = Math.min(1,Math.abs(s.vx)/5);
     const eating = s.task?.type==="meal" && s.task.ready;
     const scratch = s.task?.type==="scratch";
-    const crouch = eating ? 0.9+0.12*Math.sin(t*16) : s.action ? Math.sin(Math.PI * Math.min(1,s.action/0.4)) : 0;
+    const crouch = eating ? 0.9+0.12*Math.sin(t*16) : s.streaming?0.86:s.action ? Math.sin(Math.PI * Math.min(1,s.action/0.4)) : 0;
     const drink = s.effect === "drink" || eating;
     const climb = s.climbing;
     // Run in front of solid furniture, move onto its top during a jump.
     const top = groundBelow(s,s.x);
-    depth = T.MathUtils.damp(depth,climb ? -0.85 : top || s.y>1.82 ? 0.39 : 1.53,18,dt);
-    pivot.position.set(s.x,s.y+0.018,depth);
+    const under=s.hidden?.kind==="bed", pod=s.hidden?.kind==="pod";
+    const carry=s.owner?.mode==="carry";
+    peek.visible=s.hidden?.kind==="curtain";
+    peek.position.set(s.x,1.58,-1.7);
+    peek.scale.y=Math.abs(t%3.8-1.6)<0.075?0.09:1;
+    const onTop=top && s.y>=top-0.01;
+    depth=s.title?1.53:under?0.61:pod?0.14:carry?1.77:onTop?0.49:1.97;
+    pivot.scale.setScalar(under?0.41:pod?0.54:carry?0.78:1);
+    pivot.position.set(s.x,s.y+(pod?0.239:0.018),depth);
     cat.rotation.y = s.title ? -2.62 : T.MathUtils.damp(cat.rotation.y, s.facing===1 ? 0 : -Math.PI,19,dt);
     stride += dt*(run*17+(climb?13:0));
     body.position.y = 0.64 + Math.sin(t*3)*0.013 + run*Math.sin(stride*2)*0.035 - crouch*0.12;
@@ -122,7 +138,8 @@ export function makeCat(scene,carrier) {
     }
     shadow.position.set(s.x,top+0.023,depth);
     shadow.scale.x = 2.4/(1+0.24*(s.y-top));
-    cat.visible = shadow.visible = !inside;
+    cat.visible = !inside && !peek.visible;
+    shadow.visible = cat.visible && !carry;
     return depth;
   };
 }

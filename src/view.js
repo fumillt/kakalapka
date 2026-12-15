@@ -3,7 +3,8 @@ import {group,mesh,oval,pipe,disposeScene} from "./shapes.js";
 import {makeRoom,exitModel} from "./room.js";
 import {makeCat} from "./cat.js";
 import {makeObject} from "./models.js";
-import {exitX,nearby,available} from "./raid.js";
+import {stainModel,liquidView} from "./liquid-view.js";
+import {canExit,nearby} from "./raid.js";
 import {makeEvents} from "./events.js";
 import {makeTaxi} from "./taxi.js";
 import {cover,cylinder} from "./scenes.js";
@@ -19,6 +20,7 @@ function marker(root, color) {
 }
 
 function finishScene(root,s,door) {
+  const exitX=s.exitX;
   const end=group(root,exitX,0,0);
   if(s.chapter.doctor) {
     end.position.z=1.56;
@@ -37,7 +39,7 @@ function finishScene(root,s,door) {
   return (width,center)=>{
     const t=s.finish;
     if(s.chapter.carrier) {
-      const open=s.score===s.targets.length;
+      const open=canExit(s);
       door.position.y=open ? Math.max(0,1.34-t*3.8) : 0;
       const lift=2.8*T.MathUtils.smoothstep(t,1.21,2.38);
       door.parent.position.y=lift;
@@ -52,7 +54,7 @@ function finishScene(root,s,door) {
       if(t) end.position.x=s.x-s.facing*0.81;
       end.scale.setScalar(T.MathUtils.smoothstep(t,0.28,0.59));
     } else {
-      door.rotation.y=s.score===s.targets.length?-1.31:0;
+      door.rotation.y=canExit(s)?-1.31:0;
     }
   };
 }
@@ -77,7 +79,7 @@ export function makeView(canvas) {
   scene.add(bounce);
   let width,height,center,level,animateCat,ending,exitSign,events,display,aspect;
   let scenery=[];
-  let visuals=[],stains=[],spray=[];
+  let visuals=[],drawLiquid;
 
   function resize() {
     const w=canvas.clientWidth,h=canvas.clientHeight;
@@ -99,7 +101,7 @@ export function makeView(canvas) {
   function present(mode) {
     disposeScene(root);
     scene.fog=null;
-    visuals=[];stains=[];spray=[];scenery=[];
+    visuals=[];drawLiquid=null;scenery=[];
     animateCat=ending=events=exitSign=null;
     sun.position.set(0,9,5.4);
     sun.target.position.set(mode==="home"?5:0,0,0);
@@ -112,28 +114,18 @@ export function makeView(canvas) {
     scene.background.set(s.chapter.colors[0]);
     const windows=makeRoom(root,s);
     events=makeEvents(root,s);
-    if(s.chapter.car) root.traverse(p=>{if(p.material?.map?.userData.ride) scenery.push(p.material.map);});
     visuals=s.props.map(item=>{
       const cloth=item.kind==="curtain";
       const {p,height:top}=cloth?{p:windows.get(item),height:2.56}:makeObject(root,item,s.chapter);
-      const sign=marker(root,cloth?0x46dfeb:0xffba24);
-      const glowing=[];
-      if (item.required || cloth) {
-        p.traverse(part=>{
-          if (!part.material?.emissive) return;
-          part.material=part.material.clone();
-          part.material.emissive.set(cloth?0x2defed:0xffad29);
-          glowing.push(part.material);
-        });
-      }
-      return {p,item,sign,top,glowing,cloth};
+      const sign=item.required?marker(root,0xffba24):null;
+      return {p,item,sign,top,paint:stainModel(p,item),cloth};
     });
     exitSign=marker(root,0x91f58b);
     const door=exitModel(root,s);
+    if(s.chapter.car) root.traverse(p=>{if(p.material?.map?.userData.ride) scenery.push(p.material.map);});
     ending=finishScene(root,s,door);
     animateCat=makeCat(root,s.chapter.carrier?door.parent:null);
-    spray=Array.from({length:13},()=>oval(root,0xffd139,0,0,0,0.041,0.068,0.041));
-    stains=[];
+    drawLiquid=liquidView(root);
     center=width/2;
     draw(0);
   }
@@ -147,9 +139,11 @@ export function makeView(canvas) {
     }
     const t=s.time;
     events();
-    for(const map of scenery) map.offset.x=t*0.33;
-    const focus=T.MathUtils.clamp(s.x,width/2,exitX+1.96-width/2);
-    center=T.MathUtils.clamp(T.MathUtils.damp(center,focus,12,dt),width/2,exitX+1.96-width/2);
+    for(const map of scenery) map.offset.x=t*0.105+(map.repeat.x<1?1.54:0);
+    const exitX=s.exitX;
+    const edge=Math.min(width/2,(exitX+1.75)/2);
+    const focus=T.MathUtils.clamp(s.x,edge,exitX+1.75-edge);
+    center=T.MathUtils.clamp(T.MathUtils.damp(center,focus,12,dt),edge,exitX+1.75-edge);
     const closeup=(s.chapter.carrier || s.chapter.doctor) ? T.MathUtils.smoothstep(s.finish,0,0.5) : 0;
     center=T.MathUtils.lerp(center,exitX-(s.chapter.doctor?0.58:0),closeup);
     const zoom=1+closeup*(s.chapter.carrier?0.41:0.26);
@@ -165,42 +159,23 @@ export function makeView(canvas) {
     sun.position.set(7,10,5.4);
     sun.target.position.set(12,0,0);
     const current=nearby(s);
-    for(const {p,item,sign,top,glowing,cloth} of visuals) {
+    for(const {p,item,sign,top,paint,cloth} of visuals) {
       const wave=Math.sin(t*3.6+item.x);
-      sign.visible=!!glowing.length && (cloth?!item.marked:available(s,item));
       const active=item===current;
+      paint(active,wave);
+      if(cloth) p.rotation.z=(active?0.018:0.005)*wave;
+      if(!sign) continue;
+      sign.visible=!item.marked;
       const offset=active && !cloth ? Math.max(item.y+top,s.y+1.94) : item.y+top;
-      sign.position.set(item.x,offset+0.349+wave*0.055,cloth?-1.47:0.28);
+      sign.position.set(item.x,offset+0.349+wave*0.055,0.28);
       sign.children[0].rotation.y=t*1.71;
       sign.scale.setScalar(active?1.19:0.92);
-      for(const mat of glowing) mat.emissiveIntensity=item.marked?0:active?0.32+wave*0.09:0.075+wave*0.034;
-      if(cloth) p.rotation.z=(active?0.018:0.005)*wave;
     }
-    exitSign.visible=s.score===s.targets.length && !s.finish;
+    exitSign.visible=canExit(s) && !s.finish;
     exitSign.position.set(exitX,s.chapter.carrier?2.36:3.98+Math.sin(t*3)*0.07,-0.41);
     ending(width/zoom,center);
-    const depth=animateCat(s,dt);
-    while(stains.length<s.puddles.length) {
-      const stain=s.puddles[stains.length];
-      const pool=group(root,stain.x,stain.y+0.074,0.512);
-      oval(pool,0xe4ae1d,0,0,0,0.569,0.015,0.274);
-      oval(pool,0xf9cd3a,0.15,0.004,0.07,0.367,0.014,0.217);
-      oval(pool,0xffeb74,-0.175,0.015,0.099,0.125,0.004,0.039);
-      stains.push(pool);
-    }
-    stains.forEach((p,i)=>{
-      p.visible=i<s.puddles.length;
-      if(!p.visible) return;
-      const {x,y,start}=s.puddles[i];
-      p.position.set(x,y+0.074,y?0.51:1.55);
-      p.scale.setScalar(T.MathUtils.smoothstep(t-start,0,0.32));
-    });
-    spray.forEach((drop,i)=>{
-      drop.visible=!!s.effect && s.effect!=="drink";
-      if(!drop.visible)return;
-      const u=(i/13+t*3)%1;
-      drop.position.set(s.x-s.facing*(0.39+u*0.7),s.y+0.4+u*0.72-u*u*1.08,depth+0.25+0.13*Math.sin(i));
-    });
+    animateCat(s,dt);
+    drawLiquid(s);
     renderer.render(scene,camera);
   }
   return {load,draw,resize,present,

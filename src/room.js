@@ -149,7 +149,7 @@ function portrait(p,x,y,size,photo) {
 }
 
 function lamp(p,x) {
-  const l=group(p,x,0,-1.34);
+  const l=group(p,x,0,-1.71);
   cyl(l,brass,0,0.065,0,0.315,0.43,0.13);
   cyl(l,brass,0,1.687,0,0.034,0.034,3.35);
   cyl(l,0xffd68c,0,3.398,0,0.422,0.71,0.84,30);
@@ -276,10 +276,51 @@ function clinicDecor(room,s) {
   for(const x of [0.12,6.12,13,21.5]) if(Math.abs(x-c.window)>3) plant(room,x,0,-1.49,1.08);
 }
 
+function cabin(room,s,panels) {
+  const yellow=0xffbd19, leather=0x354356, trim=0x82919c;
+  box(room,leather,7,3.8,-2.61,36,9,0.28);
+  box(room,dark,7,-0.23,1.3,36,0.46,7.8);
+  for(let i=0;i<30;i++) box(room,leather,7,0,0.24*i-2.36,36,0.023,0.093);
+  box(room,yellow,7,-0.69,5.2,36,1.4,0.34,0.13);
+  box(room,dark,7,-0.46,5.38,36,0.13,0.05);
+  // A continuous skyline behind all three panes, with the door at the same scale.
+  const panorama=view(true,true);
+  panorama.map.repeat.x=1.48;
+  mesh(room,new T.PlaneGeometry(11.76,3.48),panorama,5.63,3.81,-2.21);
+  for(const [x,w] of [[1.63,3.85],[5.78,3.55],[9.69,3.56]]) {
+    box(room,dark,x,3.81,-2.39,w+0.32,3.82,0.26,0.12);
+    box(room,trim,x,1.96,-2.18,w+0.22,0.12,0.32,0.05);
+    pipe(room,cream,0.063,[[x-0.44,5.77,-2.23],[x-0.39,5.54,-2.04],[x+0.39,5.54,-2.04],[x+0.44,5.77,-2.23]]);
+    if(x!==s.chapter.window) {
+      box(room,dark,x-0.98,3.6,-2.09,0.16,4.05,0.089).rotation.z=-0.38;
+      box(room,trim,x-0.27,5.4,-2.03,0.38,0.22,0.14,0.05);
+    }
+  }
+  box(room,yellow,7,6.18,-2.28,36,0.52,0.55,0.1);
+  box(room,yellow,7,1.36,-2.29,36,0.65,0.15);
+  for(let i=0;i<59;i++) box(room,dark,-2+i*0.319,1.52-i%2*0.32,-2.2,0.32,0.32,0.05);
+  for(const x of [3.77,7.77,11.67]) box(room,leather,x,3.82,-2.16,0.34,4.23,0.25,0.091);
+  cyl(room,trim,5.78,5.89,-1.98,0.053,0.053,4.82).rotation.z=Math.PI/2;
+  s.curtains.forEach((c,i)=>panels.set(c,curtain(room.parent,c.x,s.chapter.colors[1],i?1:-1)));
+  const wheel=group(room,11.35,2.52,-0.92);
+  wheel.rotation.y=-0.56;
+  mesh(wheel,new T.TorusGeometry(0.82,0.083,8,36),dark,0,0,0);
+  for(const angle of [0,1.86,-1.86]) {
+    const spoke=group(wheel);
+    spoke.rotation.z=angle;
+    box(spoke,dark,0,-0.39,0,0.115,0.79,0.089);
+  }
+  oval(wheel,leather,0,0,0,0.31,0.26,0.17);
+  pipe(room,dark,0.13,[[0,0,-0.3],[0.2,2,-0.4],[0.95,5.97,-0.94]]);
+  bake(room);
+  return panels;
+}
+
 export function makeRoom(root,s) {
   const room=group(root), panels=new Map();
   const {chapter:c}=s;
-  panel(room,c.clinic || c.car ? c.colors[0] : wallpaper(c.colors[0]),12,7,-2.52,40,16).castShadow=false;
+  if(c.car) return cabin(room,s,panels);
+  panel(room,c.clinic ? c.colors[0] : wallpaper(c.colors[0]),12,7,-2.52,40,16).castShadow=false;
   panel(room,floorPaint(c),12,0,10.4,40,28).rotation.x=-Math.PI/2;
   const trim = new T.Color(c.colors[0]).multiplyScalar(0.67).getHex();
   box(room,trim,12,0.69,-2.49,40,1.38,0.107);
@@ -288,23 +329,7 @@ export function makeRoom(root,s) {
   box(room,trim,12,6.51,-2.45,40,0.213,0.239);
   box(room,cream,12,6.39,-2.405,40,0.103,0.234);
   addWindow(room,s,panels);
-  if(c.car) {
-    for(const x of [3,16,22]) {
-      box(room,dark,x,3.93,-2.361,5.61,3.45,0.16,0.079);
-      panel(room,view(true,true),x,3.93,-2.26,5.3,3.1);
-      box(room,dark,x,1.97,-2.19,5.79,0.45,0.56,0.21);
-    }
-    box(room,dark,12,6.25,-2.22,40,0.88,0.52,0.25);
-    box(room,0xffbe19,12,1.37,-2.14,40,0.79,0.08);
-    for(let i=0;i<86;i++) box(room,dark,-1+i*0.33,1.55-i%2*0.338,-2.088,0.333,0.339,0.052);
-    mesh(room,new T.TorusGeometry(0.83,0.084,8,36),dark,21.83,1.93,-0.662);
-    for(let i=0;i<3;i++){
-      const spoke=group(room,21.83,1.93,-0.662);
-      spoke.rotation.z=i*2.094;
-      box(spoke,dark,0,-0.39,0,0.112,0.78,0.089);
-    }
-    oval(room,dark,21.83,1.93,-0.65,0.242,0.242,0.097);
-  } else if(c.clinic) {
+  if(c.clinic) {
     clinicDecor(room,s);
   } else if(s.index===4) {
     for (const x of [2.4,5.73,14.55,18,21.4]) supplies(room,x,true);
@@ -318,7 +343,9 @@ export function makeRoom(root,s) {
     for(const x of [0.04,11.44,17.41,24.7]) {
       if(Math.abs(x-c.window)>2.6) plant(room,x,0,-1.49,1.46);
     }
-    for(const x of [6.8,12.41,18.42]) if(Math.abs(x-c.window)>2.61) lamp(room,x);
+    for(const x of [6.8,12.41,18.42]) {
+      if(Math.abs(x-c.window)>2.61 && Math.abs(x-(c.food??0))>1.8) lamp(room,x);
+    }
   }
   if(c.doctor) doctor(room);
   bake(room);
@@ -326,9 +353,22 @@ export function makeRoom(root,s) {
 }
 
 export function exitModel(root,s) {
-  const p=group(root,exitX,0,-0.91);
+  const p=group(root,s.exitX,0,-0.91);
   const door=group(p);
   if(s.chapter.doctor) return door;
+  if(s.chapter.car) {
+    p.position.z=-2.04;
+    box(p,dark,0,2.82,-0.22,2.46,5.78,0.26,0.11);
+    door.position.set(-1.11,0,0);
+    box(door,0xffbd19,1.11,2.8,0,2.28,5.55,0.23,0.11);
+    box(door,dark,1.11,3.8,0.12,2.08,3.3,0.17,0.079);
+    const glass=view(true,true);
+    glass.map.repeat.x=0.235;
+    mesh(door,new T.PlaneGeometry(1.86,3.1),glass,1.11,3.8,0.245);
+    box(door,0x354356,1.11,1.02,0.14,2.08,1.83,0.21,0.1);
+    box(door,cream,1.35,1.54,0.29,0.89,0.17,0.23,0.071);
+    return door;
+  }
   if(s.chapter.carrier) {
     p.position.z=0;
     box(p,dark,0,0.745,-0.55,1.91,1.36,0.1,0.049);

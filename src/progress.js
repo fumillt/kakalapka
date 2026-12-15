@@ -3,7 +3,7 @@ import {chapters} from "./raid.js";
 export const badges=[
   ["first","Собственница","Пометить первый предмет"],
   ["pair","Текстильный террор","Пометить обе шторы на уровне"],
-  ["all","Обоссать всё","Пройти все уровни и пометить все 20 штор"],
+  ["all","Обоссать всё","Пометить 100% основных целей в каждом уровне и все 20 штор"],
   ["scratch","Маникюр","Поточить когти о когтеточку и диван"],
   ["laser","Скорость света","Поймать лазерную точку"],
   ["food","Обед по расписанию","Дождаться кормушки и поесть"],
@@ -18,12 +18,13 @@ export function restore(data) {
   const saved=list=>Array.isArray(list)?[...new Set(list.filter(valid))]:[];
   const gold=saved(data?.gold);
   const completed=saved(data?.completed ?? (valid(data?.unlocked)?chapters.map((_,i)=>i).slice(0,data.unlocked):[]));
+  const full=saved(data?.full ?? completed);
   const earned=Array.isArray(data?.earned)?data.earned.filter(key=>badges.some(([k])=>k===key)):[];
   if(gold.length && !earned.includes("pair")) earned.push("pair");
   if(completed.length && !earned.includes("first")) earned.push("first");
   return {
     sound:data?.sound!==false,music:data?.music!==false,index:valid(data?.index)?data.index:0,
-    earned,completed,gold,post:!!data?.post,sofa:!!data?.sofa,started:!!data?.started || !!completed.length,
+    earned,completed,full,gold,post:!!data?.post,sofa:!!data?.sofa,started:!!data?.started || !!completed.length,
     best:{...data?.best}
   };
 }
@@ -51,12 +52,13 @@ export function record(save,s,event) {
     if(save.post && save.sofa) award("scratch");
   }
   if(event==="win") {
+    if(s.score===s.targets.length && !save.full.includes(s.index)) save.full.push(s.index);
     if(!save.completed.includes(s.index)) save.completed.push(s.index);
     if(s.time<=20) award("fast");
     if(s.chapter.doctor) award("vet");
     save.best[s.index]=Math.min(save.best[s.index] || Infinity,Math.ceil(s.time));
     save.index=(s.index+1)%chapters.length;
   }
-  if(save.completed.length===chapters.length && save.gold.length===chapters.length) award("all");
+  if(save.full.length===chapters.length && save.gold.length===chapters.length) award("all");
   return added;
 }

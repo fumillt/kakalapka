@@ -1,8 +1,12 @@
-// Coordinates are in the same units as the 3D models. All play takes place at z = 0.
+import {emit,flow,footprint} from "./fluid.js";
+import {patrol,distract} from "./owner.js";
+
+// Coordinates are shared by the physical surfaces and their visible models.
 const furniture = {
-  sofa: [4.1, 0.94], bed: [4.5, 1.05], cabinet: [2.65, 1.46], bench: [2.9, 0.78],
+  sofa: [4.1, 0.94], bed: [4.5, 1.52], cabinet: [2.65, 1.46], bench: [2.9, 0.78],
   table: [3.3, 1.58], rug: [3.6, 0], case: [1.85, 0.85], scale: [1.8, 0.24],
-  seat: [3, 1.13], desk: [3.7, 1.65], exam: [3.85, 1.32], shelf: [2.55, 2.45]
+  seat: [2.54, 1.13], desk: [3.7, 1.65], exam: [3.85, 1.32], shelf: [2.55, 2.45],
+  ledge: [2.92, 2.57], rack: [3.2, 1.22], mat: [3.4, 0], pod: [2,1.44]
 };
 
 export const names = {
@@ -12,7 +16,8 @@ export const names = {
   sofa: "Диван", bed: "Кровать", rug: "Ковёр", case: "Чемодан", seat: "Сиденье",
   scale: "Весы", exam: "Стол осмотра", desk: "Стойка", bench: "Банкетка",
   bottle: "Шампунь", scope: "Микроскоп", screen: "Монитор", firstaid: "Аптечка",
-  curtain: "Штора", cup: "Кружка", glove: "Перчатка"
+  curtain: "Штора", cup: "Кружка", books: "Книги", pod: "Переноска", yarn: "Клубок",
+  rack:"Обувница", mat:"Коврик", shelf:"Стеллаж", ledge:"Полка", cabinet:"Тумба", table:"Стол"
 };
 
 // Each row is a piece of furniture or a loose prop. A string on furniture
@@ -21,41 +26,41 @@ export const chapters = [
   {
     title: "Гостиная", line: "«Мы только когти подстрижём». Ага.",
     end: "Он полез за ключами. Я полезла в его кроссовки.",
-    food: 11.46, post: 14.87,
+    food: 12.36, post: 14.02,
     colors: [0x9dcac0, 0xde7351, 0xefa942], window: 5.2,
-    layout: [["shoe", 5], ["sofa", 8.9, true], ["rug", 8.9], ["cabinet", 13, "pot"],
-      ["ball", 16], ["table", 19, "laptop"]]
+    layout: [["yarn", 5], ["sofa", 8.9, true], ["rug", 8.9], ["ledge", 12.36, "books"],
+      ["ball", 15.24], ["cabinet",17.4,"pot"], ["table",20.67,"laptop"]]
   },
   {
     title: "Прихожая", line: "Босиком далеко не уйдёшь.",
     end: "Он надел тапки. И взял швабру.",
-    laser: 5, post: 3.14,
-    colors: [0xe8c5ac, 0x318e93, 0x57839b], window: 10,
-    layout: [["shoe", 4.7], ["bench", 7, "shoe"], ["shoe", 10],
-      ["cabinet", 13.5, "shoe"], ["shoe", 16], ["shelf", 19.5, "shoe"]]
+    laser: 5, post: 3.22,
+    colors: [0xe8c5ac, 0x318e93, 0x57839b], window: 12.35,
+    layout: [["mat",5.8,"pair"],["rack",8.98,"pair"],["bench",12.4,"pair"],
+      ["rack",16.25,"pair"],["mat",20.3,"pair"]]
   },
   {
-    title: "Спальня", line: "Хозяин со шваброй! Придётся метить заново.",
+    title: "Спальня", line: "Если что, я под кроватью.",
     end: "В переноске пахло сыром. Ключевое слово «пахло».",
-    food: 11.97, post: 14.93,
+    food: 12.36, post: 15.34,
     colors: [0xbdb6d2, 0x83598a, 0xec8b7b], window: 5.2, carrier: true,
-    layout: [["rug", 5, true], ["bed", 9.5, true], ["teddy", 13.2],
+    layout: [["rug", 5, true], ["bed", 9.28, true], ["ledge",12.36,"pillow"], ["teddy", 14.36],
       ["case", 16.8, true], ["bench", 20, "pillow"]]
   },
   {
-    title: "Такси", line: "За руль пустили. На сиденье нельзя?!",
+    title: "Такси", line: "В переноске лотка нет. Им же хуже.",
     end: "Водитель высадил нас у зоомагазина. Одну звезду дал за вождение.",
-    colors: [0x7696ae, 0xb95141, 0x375979], window: 9.6, car: true,
-    layout: [["seat", 5.7, true], ["case", 10.1, true],
-      ["seat", 14.1, "cup"], ["seat", 19.5, "teddy"]]
+    colors: [0x344555, 0xbd584b, 0x346681], window: 5.78, car: true,
+    exit:12.85,
+    layout: [["pod", 3.14, true], ["seat", 5.9, true], ["bag", 8.43], ["seat", 10.56, "cup"]]
   },
   {
     title: "Зоомагазин", line: "Он купил вторую швабру. А я нашла сосиску.",
     end: "Сосиска во мне. Хозяин на кассе. Клиника за стеной.",
-    food: 14.2, laser: 14,
-    colors: [0xf8d891, 0x4e9e83, 0xde7556], window: 10.05,
-    layout: [["box", 4.5], ["bench", 7.3, "ball"], ["shelf", 10, "jar"],
-      ["bag", 13], ["table", 16.4, "teddy"], ["pot", 20]]
+    food: 12.36, post: 14.02, laser: 14,
+    colors: [0xf8d891, 0x4e9e83, 0xde7556], window: 7.32,
+    layout: [["box", 4.5], ["bench", 7.3, "ball"], ["bag", 10], ["ledge",12.36,"jar"],
+      ["table", 16.4, "teddy"], ["pot", 19.17],["yarn",21]]
   },
   {
     title: "Приёмная", line: "Сначала на весы. А если с разбегу?",
@@ -74,8 +79,7 @@ export const chapters = [
       ["cabinet", 14.3, "towel"], ["rug", 18.9, true]]
   },
   {
-    title: "Лаборатория", line: "Сначала баночка. Потом анализы.",
-    first: "jar",
+    title: "Лаборатория", line: "А баночку я с верхней полки достану.",
     end: "«Вы точно натощак?» Я промолчала.",
     colors: [0xb7d8b8, 0x347e83, 0x5ca7ac], window: 11.84, clinic: true,
     layout: [["cabinet", 5, "firstaid"], ["table", 8.6, "scope"], ["box", 12],
@@ -103,17 +107,23 @@ export const exitX = 23.2;
 export const bowlX = 1.3;
 export const startX = 2.36;
 export const curtainOffset = 1.68;
-export const cost = 14;
-export const tripLength = 175;
-export const cones = [0, -1, 1, 0, 1].map((lane,i)=>({lane,at:28+i*31}));
+const rate=12, interval=1/50;
+export const tripLength = 355;
+export const cones = [0,-1,1,0,1,-1,0,-1,1,0].map((lane,i)=>({lane,at:33+i*31}));
+export const canExit = s=>s.score*2>=s.targets.length;
+export const coverage = s=>Math.round(100*s.score/s.targets.length);
+export const extras = s=>s.props.filter(t=>!t.required && t.kind!=="curtain" && t.marked).length;
 
 export function createRaid(index) {
   const chapter = chapters[index];
   const props = [], targets = [], surfaces = [];
   function add(kind, x, y, required, w = 0, h = 0) {
-    const item = { kind, x, y, w, h, required, marked: false };
+    const item = { kind, x, y, w, h, required, marked:false, wet:0, spots:[] };
+    item.bounds=footprint(item);
     props.push(item);
-    if (required) targets.push(item);
+    if (required) {
+      targets.push(item);
+    }
     return item;
   }
   for (const [kind, x, goal] of chapter.layout) {
@@ -124,37 +134,92 @@ export function createRaid(index) {
     const [w, h] = furniture[kind];
     const base = add(kind, x, 0, goal === true, w, h);
     if (h) surfaces.push(base);
-    if (typeof goal === "string") add(goal, x, h, true);
+    if (goal==="pair") {
+      for(const side of [-1,1]) {
+        const shoe=add("shoe",x+side*0.665,h,true);
+        shoe.pair=Math.floor((targets.length-1)/2);
+        shoe.side=side;
+      }
+    } else if (typeof goal === "string") add(goal, x, h, true);
   }
+  // Unmarked extras sit on the same supports as their neighbours.
+  const decor=[
+    [["cup",19.55,1.58],["books",16.67,1.46]],
+    [["bag",14.29,0],["box",18.41,0]],
+    [["books",19.04,0.78],["yarn",18.33,0]],
+    [["ball",7.58,0]],
+    [["bottle",15.32,1.58],["jar",17.46,1.58]],
+    [["books",19,0.78],["cup",16.84,1.65]],
+    [["bottle",7.12,1.32],["roll",15.21,1.46]],
+    [["bottle",5.91,1.46],["firstaid",9.64,1.58]],
+    [["cup",14.31,1.65],["towel",10.05,1.32]],
+    [["books",7.62,1.65],["bottle",16.24,1.46]]
+  ];
+  for(const [kind,x,y] of decor[index]) add(kind,x,y,false);
   const curtains = [-1, 1].map(side => add("curtain", chapter.window + side * curtainOffset, 0, false));
   return {
-    index, chapter, props, targets, surfaces, curtains, x: startX, y: 0, vx: 0, vy: 0, facing: 1,
+    index, chapter, props, targets, surfaces, curtains,exitX:chapter.exit??exitX,
+    x: startX, y: 0, vx: 0, vy: 0, facing: 1,hidden:null,drops:[],grace:0,
     jumps: 2, jumping: false, grounded: true, climbing: false, coyote: 0.09, water: 50, score: 0,
     bonus: 0, time: 0, finish: 0, action: 0, effect: null, puddles: [],
     spent:0, events:[], scratched:[], caught:0, meals:0, task:null,
+    streaming:false, pulse:0, streamId:0, aim:null,
     nextMeal:chapter.food ? 9 : Infinity, nextLaser:chapter.laser ?? Infinity,
-    owner:index>=2 && index<=4 ? {x:6.7, left:2, next:null, target:null, wiped:0} : null,
-    trip:chapter.car ? {distance:0,lane:0,x:0,speed:14,hits:0,steer:0,delay:0} : null
+    owner:index<5 ? {x:6.4,dir:1,mode:"patrol",angry:false,left:index<2?1:2,
+      next:0,target:null,wiped:0,catches:0,speed:0} : null,
+    trip:chapter.car ? {distance:0,lane:0,x:0,speed:14,hits:0,lives:3,steer:0,delay:0,stop:0,flash:0} : null
   };
 }
 
 export function available(s,t) {
-  return !t.marked && (!s.chapter.first || s.score>0 || t.kind===s.chapter.first);
+  return !t.marked;
 }
 
 export function curtainAt(s) {
   return s.curtains.find(c => Math.abs(c.x - s.x) < 0.54 && s.y <= 4.35);
 }
 
+export function shelter(s) {
+  if(s.finish || s.task || s.trip || s.owner?.mode==="carry") return null;
+  if(s.hidden) return s.hidden;
+  const cloth=curtainAt(s);
+  if(cloth) return cloth;
+  if(!s.grounded) return null;
+  return s.surfaces.find(t=>(t.kind==="bed" && Math.abs(s.x-t.x)<t.w/2) ||
+    (t.kind==="pod" && Math.abs(s.x-t.x)<0.63));
+}
+
+export function hide(s) {
+  const place=shelter(s);
+  if(!place) return;
+  stopSpray(s);
+  if(s.hidden) {
+    s.hidden=null;
+    s.grace=1.2;
+  } else {
+    s.hidden=place;
+    s.x=place.kind==="bed"?Math.max(place.x-1.2,Math.min(place.x+1.2,s.x)):place.x;
+  }
+  s.y=s.vx=s.vy=0;
+  s.grounded=true;
+  s.climbing=s.jumping=false;
+  s.jumps=2;
+  return s.hidden?"hide":"leave";
+}
+
 export function nearby(s) {
-  if(s.task || s.trip) return null;
+  if(s.task || s.trip || s.owner?.mode==="carry") return null;
+  if(s.hidden) return s.hidden;
   if (s.y < 0.45 && Math.abs(s.x - bowlX) < 1.2) return "water";
-  if (s.score === s.targets.length && s.x > exitX - 1.15 && s.y < 0.8) return "exit";
+  if (canExit(s) && s.x > s.exitX - 1.15 && s.y < 0.8) return "exit";
   const cloth = curtainAt(s);
   if (cloth && !cloth.marked) return cloth;
+  if(s.y<0.44 && Math.abs(s.x-s.chapter.post)<0.7) return "post";
+  const place=shelter(s);
+  if(place?.kind==="pod" && !place.marked) return "enter";
   let nearest = null, distance = Infinity;
   for (const t of s.targets) {
-    if (!available(s,t) || s.y < t.y - 0.18 || s.y > t.y + t.h + 0.7) continue;
+    if (t.kind==="pod" || !available(s,t) || s.y < t.y - 0.18 || s.y > t.y + t.h + 0.7) continue;
     const d = Math.abs(t.x - s.x) - t.w / 2;
     if (d < 0.93 && d < distance) {
       nearest = t;
@@ -162,13 +227,14 @@ export function nearby(s) {
     }
   }
   if(nearest) return nearest;
-  if (!s.scratched.includes("post") && s.y<0.45 && Math.abs(s.x-s.chapter.post)<0.56) return "post";
+
   if (!s.scratched.includes("sofa") && s.surfaces.some(t=>t.kind==="sofa" && Math.abs(t.x-s.x)<t.w/2 && s.y<t.h+0.2)) return "sofa";
-  return null;
+  return s.props.find(t=>!t.required && !t.w && !t.marked && t.kind!=="curtain" &&
+    Math.abs(t.x-s.x)<0.63 && Math.abs(t.y-s.y)<0.5) ?? null;
 }
 
 export function act(s) {
-  if (s.finish || s.action > 0 || s.trip) return;
+  if (s.finish || s.streaming || s.action > 0 || s.trip || s.owner?.mode==="carry") return;
   if(s.task) {
     if(s.task.type==="laser" && s.task.ready) {
       s.caught++;
@@ -178,6 +244,7 @@ export function act(s) {
     return;
   }
   const target = nearby(s);
+  if(target==="enter") return hide(s);
   if (target === "exit") {
     s.finish = 0.001;
     s.vx = s.vy = 0;
@@ -191,34 +258,56 @@ export function act(s) {
     return s.effect;
   }
   if(target==="post" || target==="sofa") {
-    s.task={type:"scratch",object:target,left:1.15};
+    const x=target==="post"?s.chapter.post:s.props.find(t=>t.kind==="sofa").x;
+    s.facing=Math.sign(x-s.x) || s.facing;
+    s.task={type:"scratch",object:target,left:1.15,x:x-0.98*s.facing};
     s.vx=0;
-    s.facing=s.x<(target==="post"?s.chapter.post:s.props.find(t=>t.kind==="sofa").x)?1:-1;
     return "scratch";
   }
-  const amount = target?.required ? cost : 6;
-  if (s.water < amount) return "empty";
-  s.water -= amount;
-  s.spent += amount;
-  s.action = 0.36;
-  if (target) {
-    target.marked = true;
-    if (target.required) {
-      s.score++;
-      target.redone=target.markTime!==undefined;
-      target.markTime=s.time;
-      if(s.owner && s.owner.next===null) s.owner.next=s.time+6;
-    } else {
-      s.bonus++;
-      if(s.bonus===2) distract(s);
-    }
+  if(s.water<=0) return "empty";
+  s.streaming=true;
+  s.aim=target;
+  s.streamId++;
+  s.pulse=interval;
+  squirt(s);
+  return "spray";
+}
+
+export function stopSpray(s) {
+  s.streaming=false;
+  s.aim=null;
+}
+
+function squirt(s) {
+  const amount=Math.min(rate*interval,s.water);
+  s.water=Math.round((s.water-amount)*100)/100;
+  s.spent=Math.round((s.spent+amount)*100)/100;
+  const t=s.aim;
+  if(!t || Math.abs(s.x-t.x)>t.w/2+1 || (t.kind!=="curtain" && (s.y<t.y-0.18 || s.y>t.y+t.h+0.72))) {
+    const next=nearby(s);
+    s.aim=next?.kind ? next : null;
   }
-  const x = target?.w ? Math.max(target.x-target.w*0.34, Math.min(target.x+target.w*0.34,s.x)) : target?.x ?? s.x;
-  const y = target?.required ? target.y + target.h : groundBelow(s,x);
-  if (s.puddles.length === 48) s.puddles.shift();
-  s.puddles.push({ x, y, start: s.time, target });
-  s.effect = target ? target.required ? "mark" : "bonus" : "splash";
-  return s.effect;
+  emit(s,s.aim,amount);
+  if(!s.water) {
+    stopSpray(s);
+    s.events.push("empty");
+  }
+}
+
+function mark(s,target) {
+  if(target.marked) return;
+  target.marked=true;
+  target.redone=target.markTime!==undefined;
+  target.markTime=s.time;
+  if(target.required) {
+    s.score++;
+    s.events.push("mark");
+    if(s.score===Math.ceil(s.targets.length/2)) s.events.push("unlock");
+  } else if(target.kind==="curtain") {
+    s.bonus++;
+    if(s.bonus===2) distract(s);
+    s.events.push("bonus");
+  } else s.events.push("extra");
 }
 
 export function groundBelow(s, x) {
@@ -229,45 +318,6 @@ export function groundBelow(s, x) {
     }
   }
   return top;
-}
-
-function distract(s) {
-  const o=s.owner;
-  if(o && o.left) {
-    o.target=null;
-    o.next=Math.max(o.next ?? 0,s.time+12);
-  }
-}
-
-function clean(s,dt) {
-  const o=s.owner;
-  if(!o || !o.left || o.next===null) return;
-  if(!o.target && s.time>=o.next) {
-    o.target=s.targets.filter(t=>t.marked).sort((a,b)=>a.markTime-b.markTime)[0];
-    if(!o.target) {
-      o.next=null;
-      return;
-    }
-    o.wipe=0;
-    s.events.push("chase");
-  }
-  if(!o.target) return;
-  const d=o.target.x-o.x;
-  if(Math.abs(d)>0.08) {
-    o.x+=Math.sign(d)*Math.min(Math.abs(d),dt*4.9);
-    return;
-  }
-  o.wipe+=dt;
-  if(o.wipe<1.6) return;
-  o.target.marked=false;
-  s.puddles=s.puddles.filter(p=>p.target!==o.target);
-  s.score--;
-  o.left--;
-  o.wiped++;
-  o.last=o.target.kind;
-  o.target=null;
-  o.next=o.left?s.time+15:null;
-  s.events.push("clean");
 }
 
 // Automatic distractions run on the game clock. The owner keeps moving during dinner.
@@ -286,7 +336,14 @@ function distraction(s,dt) {
   const job=s.task;
   if(!job) return false;
   s.climbing=false;
-  if(job.type!=="scratch") {
+  if(job.type==="scratch") {
+    if(job.object==="post") {
+      s.x+=Math.sign(job.x-s.x)*Math.min(Math.abs(job.x-s.x),dt*6.4);
+      s.y=Math.max(0,s.y-7*dt);
+      s.vy=0;
+      s.grounded=s.y===0;
+    }
+  } else {
     const dx=job.x-s.x;
     s.facing=Math.sign(dx)||s.facing;
     s.vx=Math.sign(dx)*Math.min(7.7,Math.abs(dx)/Math.max(dt,0.001));
@@ -304,7 +361,7 @@ function distraction(s,dt) {
   job.left-=dt;
   if(job.left<=0) {
     if(job.type==="scratch") {
-      s.scratched.push(job.object);
+      if(!s.scratched.includes(job.object)) s.scratched.push(job.object);
       distract(s);
       s.events.push(job.object);
     } else if(job.type==="meal") {
@@ -318,6 +375,17 @@ function distraction(s,dt) {
 
 function drive(s,dt,direction,gas,brake) {
   const car=s.trip;
+  car.flash=Math.max(0,car.flash-dt);
+  if(car.failed) return;
+  if(car.stop) {
+    car.stop+=dt;
+    if(car.stop>=2.1) {
+      s.hits=car.hits;
+      s.trip=null;
+      s.events.push("arrive");
+    }
+    return;
+  }
   car.delay-=dt;
   if(direction && (direction!==car.steer || car.delay<=0)) {
     car.lane=Math.max(-1,Math.min(1,car.lane+direction));
@@ -326,34 +394,58 @@ function drive(s,dt,direction,gas,brake) {
   car.steer=direction;
   car.x+=(car.lane-car.x)*(1-Math.exp(-11*dt));
   car.speed+=((brake?6:gas?25:15)-car.speed)*(1-Math.exp(-3*dt));
+  car.speed=Math.min(car.speed,Math.sqrt(2*8*(tripLength-car.distance))+0.18);
   const before=car.distance;
   car.distance+=dt*car.speed;
   for(const cone of cones) {
     if(before<cone.at && car.distance>=cone.at && Math.abs(car.x-cone.lane)<0.48) {
       car.hits++;
       car.speed=3;
+      car.flash=0.65;
+      car.lives--;
       s.events.push("bump");
+      if(!car.lives) {
+        car.failed=true;
+        s.events.push("crash");
+        return;
+      }
     }
   }
   if(car.distance>=tripLength) {
-    s.hits=car.hits;
-    s.trip=null;
-    s.events.push("arrive");
+    car.distance=tripLength;
+    car.speed=0;
+    car.stop=0.001;
+    s.events.push("red");
   }
 }
 
 // A tap gives a full jump. Passing through furniture from below keeps the return to water open.
-export function step(s, dt, direction, tapped, held, brake=false) {
+export function step(s, dt, direction, tapped, held, actionHeld=false) {
   if (s.finish) {
     s.finish += dt;
     return;
   }
+  if(s.trip?.failed) return;
   s.time += dt;
-  if(s.trip) return drive(s,dt,direction,held,brake);
+  if(s.trip) return drive(s,dt,direction,held,actionHeld);
+  if(!actionHeld) stopSpray(s);
+  if(s.streaming) {
+    s.pulse-=dt;
+    while(s.streaming && s.pulse<=0) {
+      squirt(s);
+      s.pulse+=interval;
+    }
+  }
   s.action = Math.max(0, s.action - dt);
   if (!s.action) s.effect = null;
-  clean(s,dt);
-  if(distraction(s,dt)) return;
+  s.grace=Math.max(0,s.grace-dt);
+  flow(s,dt,mark);
+  if(patrol(s,dt)) {stopSpray(s);return;}
+  if(s.hidden) {
+    if(!direction && !tapped) return;
+    hide(s);
+  }
+  if(distraction(s,dt)) {stopSpray(s);return;}
   const cloth = curtainAt(s);
   s.climbing = !!cloth && held;
   const speed = direction * (s.climbing ? 3.2 : 5.6);
@@ -375,10 +467,10 @@ export function step(s, dt, direction, tapped, held, brake=false) {
     }
     s.vy -= 23 * dt;
   }
-  s.x = Math.min(exitX + 0.4, Math.max(0.9, s.x + s.vx * dt));
+  s.x = Math.min(s.exitX + 0.4, Math.max(0.9, s.x + s.vx * dt));
   const top = groundBelow(s, s.x);
   s.y += s.vy * dt;
-  if (s.chapter.carrier && s.score === s.targets.length && Math.abs(s.x-exitX) < 0.88 &&
+  if (s.chapter.carrier && canExit(s) && Math.abs(s.x-s.exitX) < 0.88 &&
       s.vy < 0 && s.y <= 0.42 && s.jumping) {
     s.finish = 0.001;
     s.vx = s.vy = 0;

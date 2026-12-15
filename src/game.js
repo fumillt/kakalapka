@@ -1,18 +1,20 @@
 import {createIcons, ArrowLeft, ArrowRight, Blinds, ChevronsUp, Droplet, Droplets, Gem, Pause, Volume2, VolumeX, createElement,
-  Music, Music2, Play, House, Trophy, LayoutGrid, PawPrint, LockKeyhole} from "lucide";
-import {act, chapters, cost, createRaid, curtainAt, names, nearby, step, available, tripLength} from "./raid.js";
+  Music, Music2, Play, House, Trophy, LayoutGrid, PawPrint, LockKeyhole, Heart, EyeOff} from "lucide";
+import {act, chapters, createRaid, curtainAt, names, nearby, step, available, tripLength,
+  hide,shelter,canExit,coverage,extras,stopSpray} from "./raid.js";
+import {saturation} from "./fluid.js";
 import {makeView} from "./view.js";
 import {record,restore,badges} from "./progress.js";
 import {makeAudio} from "./audio.js";
 
 const el=id=>document.getElementById(id);
 const main=document.querySelector("main");
-createIcons({nameAttr:"data-icon",icons:{ArrowLeft,ArrowRight,Blinds,ChevronsUp,Droplet,Droplets,Gem,Pause,Volume2,Play,House,Trophy,LayoutGrid,PawPrint}});
+createIcons({nameAttr:"data-icon",icons:{ArrowLeft,ArrowRight,Blinds,ChevronsUp,Droplet,Droplets,Gem,Pause,Volume2,Play,House,Trophy,LayoutGrid,PawPrint,Heart,EyeOff}});
 const menu=el("menu");
 const actions=document.querySelectorAll("[data-key]");
 const jump=el("jump").querySelector("span");
 const action=el("action").querySelector("span");
-const keymap={ArrowLeft:"left",KeyA:"left",ArrowRight:"right",KeyD:"right",ArrowUp:"jump",Space:"jump",KeyW:"jump",KeyE:"action"};
+const keymap={ArrowLeft:"left",KeyA:"left",ArrowRight:"right",KeyD:"right",ArrowUp:"jump",Space:"jump",KeyW:"jump",KeyE:"action",KeyS:"hide",ArrowDown:"hide"};
 const inputs=new Map();
 const held=name=>[...inputs.values()].includes(name);
 const saveKey="kakalapka-3d";
@@ -71,18 +73,22 @@ function clock(t) {
 }
 function guide(target) {
   if(s.finish) return s.chapter.doctor?"Ой.":"Поехали!";
-  if(s.trip) return s.time<3?"Объезжай конусы":s.time<until?feedback:Math.ceil(tripLength-s.trip.distance)+" м до магазина";
+  if(s.trip) return s.trip.stop?"Красный. Стоим!":s.time<until?feedback:s.time<3?"Один конус = минус жизнь":Math.ceil(tripLength-s.trip.distance)+" м до светофора";
+  if(s.owner?.mode==="carry") return "Поймал. Еду на ручках.";
+  if(s.hidden && !s.streaming) return s.hidden.kind==="pod"&&!s.hidden.marked?"Можно прямо здесь.":"Меня не видно!";
+  if(target?.kind==="curtain" && !target.marked && s.water) return "Штора · "+Math.min(99,Math.floor(target.wet/saturation*100))+"% · Держи";
   if(s.task?.type==="meal") return s.task.ready?"Не мешать. Хрущу.":"Время кормления!";
   if(s.task?.type==="scratch") return "Маникюр…";
   if(s.task?.type==="laser") return s.task.ready?"Хватай точку!":"Красная точка!";
   if(target==="exit") return s.chapter.doctor?"Врач ждёт":s.chapter.carrier?"А вдруг там сыр?":"Дверь открыта";
+  if(target==="enter") return "Залезть в переноску";
   if(s.time<until) return feedback;
   if(target==="water") return s.water===100?"Полный бак!":"Умная поилка";
   if(target==="post" || target==="sofa") return target==="post"?"Когтеточка":"Диван тоже сойдёт";
-  if(target?.kind==="curtain") return s.water<6?"За водой ←":"Бонус · штора";
-  if(s.score===s.targets.length) return s.chapter.doctor?"К врачу →":s.chapter.carrier?"В переноску →":"К выходу →";
-  if(s.water<cost) return "К поилке за водой ←";
-  if(target) return names[target.kind];
+  if(canExit(s) && !target?.required) return s.chapter.doctor?"К врачу →":s.chapter.carrier?"В переноску →":"Выход открыт →";
+  if(!s.water) return "К поилке за водой ←";
+  if(target?.required) return names[target.kind];
+  if(s.streaming) return "Моя территория!";
   const next=s.targets.filter(item=>available(s,item)).sort((a,b)=>Math.abs(a.x-s.x)-Math.abs(b.x-s.x))[0];
   const name=names[next.kind];
   if(Math.abs(next.x-s.x)<1.25 && s.y<next.y) return next.y>2?"Двойной прыжок ↑":name+" ↑";
@@ -90,25 +96,39 @@ function guide(target) {
 }
 function notice() {
   const o=s.owner;
-  if(s.trip) return Math.round(s.trip.speed*3.6)+" км/ч";
-  if(o?.target) return "Хозяин убирает · "+names[o.target.kind];
+  if(s.trip) return tripLength-s.trip.distance>45?Math.round(s.trip.speed*3.6)+" км/ч":"";
+  if(o?.mode==="notice") return "Заметил лужу! Беги!";
+  if(o?.mode==="chase") return "Погоня · "+Math.ceil(o.until-s.time)+" с";
+  if(o?.mode==="clean") return "Хозяин убирает";
   if(s.task?.type==="meal") return "Время кормления!";
   if(s.time<awardEnd) return awardText;
-  if(o?.next!=null) return "Уборка через "+Math.max(1,Math.ceil(o.next-s.time))+" с";
-  if(s.nextMeal-s.time<=3) return "До кормления "+Math.ceil(s.nextMeal-s.time)+" с";
+  if(s.nextMeal>s.time && s.nextMeal-s.time<=3) return "До кормления "+Math.ceil(s.nextMeal-s.time)+" с";
+  if(o?.next>s.time) return "Передышка · "+Math.ceil(o.next-s.time)+" с";
   return "";
 }
 function hud() {
   const target=nearby(s);
-  label(el("score"),s.score+" / "+s.targets.length);
+  label(el("score"),s.score+"/"+s.targets.length+" · "+coverage(s)+"%");
+  el("score").classList.toggle("open",canExit(s));
   label(el("bonus"),s.bonus+" / 2");
   label(el("clock"),clock(s.time));
-  label(el("water"),s.water+"%");
+  label(el("water"),Math.ceil(s.water)+"%");
   el("fill").style.width=s.water+"%";
-  label(jump,s.trip?"Газ":curtainAt(s)?"Ползти":!s.grounded && s.jumps?"Ещё!":"Прыг");
+  label(jump,s.trip?"Газ":s.hidden?"Выйти":curtainAt(s)?"Ползти":!s.grounded && s.jumps?"Ещё!":"Прыг");
+  const place=shelter(s);
+  el("shelter").hidden=!place || !!s.hidden || target==="enter";
+  label(el("shelter").querySelector("span"),place?.kind==="pod"?"В переноску":place?.kind==="bed"?"Под кровать":"За штору");
+  el("lives").hidden=!s.trip;
+  if(s.trip) {
+    el("lives").setAttribute("aria-label","Жизни: "+s.trip.lives+" из 3");
+    for(let i=0;i<3;i++) el("lives").children[i].classList.toggle("lost",i>=s.trip.lives);
+  }
+  main.classList.toggle("bumped",s.trip?.flash>0);
   const exitLabel=s.chapter.doctor?"Фокус":s.chapter.carrier?"Залезть":"Выйти";
   let text="Обоссать";
   if(s.trip) text="Тормоз";
+  else if(s.streaming) text="Лью!";
+  else if(target==="enter") text="Залезть";
   else if(s.task?.type==="laser") text="Поймать";
   else if(s.task) text=s.task.type==="meal"?"Обед":"Деру!";
   else if(target==="water") text="Пить";
@@ -135,6 +155,12 @@ function handle(event) {
   audio.fx(event);
   switch(event) {
     case "empty":say("Сухо. К поилке ←");break;
+    case "extra":say("И это тоже моё!",0.7);break;
+    case "unlock":say("Выход открыт →",2);break;
+    case "escape":say("Фух. Не нашёл.");break;
+    case "hide":case "leave":case "caught":resetInput();break;
+    case "red":resetInput();break;
+    case "crash":show("crash");break;
     case "drink":say("Буль-буль!");break;
     case "finish":resetInput();break;
     case "bonus":say(s.bonus===2?"Обе шторы мои!":"Ещё одна штора!");break;
@@ -150,7 +176,7 @@ function handle(event) {
     case "ready":resetInput();break;
     case "catch":say("Есть! А куда она делась?");break;
     case "miss":say("Ускользнула!");break;
-    case "bump":say("Конус сам выбежал.");break;
+    case "bump":say("Минус жизнь. Конус цел!");break;
     case "arrive":
       resetInput();
       main.classList.remove("driving");
@@ -162,6 +188,7 @@ function handle(event) {
   hud();
 }
 function resetInput() {
+  if(s) stopSpray(s);
   inputs.clear();
   jumpTap=false;steerTap=0;
   actions.forEach(button=>button.classList.remove("held"));
@@ -206,7 +233,7 @@ function win() {
   label(el("percent"),"0%");
   label(el("caption"),s.chapter.doctor?"Когти при мне!":"Уровень "+(s.index+1)+" пройден");
   label(el("ending"),s.chapter.end);
-  label(el("totals"),clock(s.time)+" · Потрачено "+s.spent+"% · Шторы "+s.bonus+"/2");
+  label(el("totals"),clock(s.time)+" · Цели "+s.score+"/"+s.targets.length+" · Шторы "+s.bonus+"/2 · Бонусы "+extras(s));
   label(el("next"),s.index===chapters.length-1?"Играть с начала":"Следующий уровень");
   if(awards.length && !s.chapter.doctor) label(el("caption"),"Награда · "+awards.at(-1));
 }
@@ -214,14 +241,19 @@ function win() {
 function show(page) {
   resetInput();
   dialogMode=page;
-  const map=page==="map",pause=page==="pause";
+  const map=page==="map",pause=page==="pause",crash=page==="crash";
   el("heading").textContent=map?"Уровни":pause?"Перерыв на сон":"Достижения";
   el("story").textContent=map?"Пройдено "+save.completed.length+" / "+chapters.length+" · Пары штор "+save.gold.length+" / "+chapters.length:
     pause?s.chapter.line:"Получено "+save.earned.length+" / "+badges.length;
   el("tips").hidden=!pause;
   el("levels").hidden=!map;
   el("badges").hidden=page!=="badges";
-  document.querySelector(".options").hidden=!pause;
+  document.querySelector(".options").hidden=!pause&&!crash;
+  el("restart").hidden=crash;
+  if(crash) {
+    el("heading").textContent="Три конуса. Пешком?";
+    el("story").textContent="Жизни закончились. Попробуем ещё раз?";
+  }
   if(pause) {
     el("special").textContent=s.trip?"Стрелки меняют полосу. Газ и тормоз меняют скорость.":
       s.chapter.laser?"Когда точка остановится, нажми «Поймать».":s.chapter.food?"Какалапочка сама прибежит к кормушке.":"";
@@ -253,12 +285,13 @@ function show(page) {
       el("badges").append(row);
     }
   }
-  el("primary").textContent=pause?"Продолжить":"Назад";
+  el("primary").textContent=crash?"Новый заезд":pause?"Продолжить":"Назад";
   if(!menu.open) menu.showModal();
   menu.scrollTop=0;
 }
 function resume() {
-  if(dialogMode==="map" && mode==="play") return show("pause");
+  if(dialogMode==="crash") return start(s.index);
+  if(dialogMode==="map" && mode==="play") return show(s.trip?.failed?"crash":"pause");
   menu.close();
   lastTime=performance.now();
   audio.enable();
@@ -283,6 +316,8 @@ function press(id,key) {
   if(key==="action" || s.time>1.8) until=0;
   if(s.trip) {
     if(key==="left" || key==="right") steerTap=key==="left"?-1:1;
+  } else if(key==="hide" || (key==="jump" && s.hidden)) {
+    handle(hide(s));
   } else if(key==="jump" && !s.task) {
     jumpTap=true;
     audio.fx("jump");
@@ -292,6 +327,7 @@ function press(id,key) {
 }
 function release(id) {
   inputs.delete(id);
+  if(s?.streaming && !held("action")) stopSpray(s);
   actions.forEach(b=>b.classList.toggle("held",held(b.dataset.key)));
 }
 for(const button of actions) {
@@ -340,7 +376,7 @@ function loop(now) {
     if(mode==="result") {
       resultTime+=dt;
       const u=Math.min(1,resultTime/1.62);
-      const pct=s.water*u*u*(3-2*u);
+      const pct=coverage(s)*u*u*(3-2*u);
       label(el("percent"),Math.round(pct)+"%");
       view.result(pct,resultTime);
       if(u===1) el("result-buttons").inert=false;

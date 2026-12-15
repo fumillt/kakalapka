@@ -117,6 +117,7 @@ export function bake(root) {
 export function disposeScene(root) {
   root.traverse(part => {
     if (!part.isMesh) return;
+    if(part.isInstancedMesh) part.dispose();
     part.geometry.dispose();
     part.material.map?.dispose();
     part.material.dispose();

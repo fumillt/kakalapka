@@ -1,5 +1,5 @@
 import * as T from "three";
-import {group,box,oval,cyl,pipe,shade,bake,cream,dark,oak,brass,teal} from "./shapes.js";
+import {group,mesh,box,oval,cyl,pipe,shade,bake,cream,dark,oak,brass,teal} from "./shapes.js";
 const red = 0xd95342, paper = 0xfff9ed, blue = 0x5084ae;
 const pair = [-1,1];
 
@@ -69,8 +69,52 @@ export function makeObject(root,item,chapter) {
   const accent = chapter.colors[2];
   const wood = chapter.clinic ? 0x407a83 : oak;
   let height = h || 1;
-  if (kind !== "rug" && kind !== "shelf") shade(p,0,0,0,w?w*1.36:1.55,w?2.45:0.96);
+  if (!["rug","mat","shelf","ledge"].includes(kind)) shade(p,0,0,0,w?w*1.36:1.55,w?2.45:0.96);
   switch(kind) {
+    case "ledge":
+      box(p,wood,0,h-0.085,-0.5,w,0.17,2.38,0.048);
+      for(const side of pair) {
+        box(p,brass,side*1.12,h-0.42,-1.56,0.11,0.71,0.11);
+        box(p,brass,side*1.12,h-0.44,-1.23,0.095,0.12,0.94).rotation.x=-0.67;
+      }
+      break;
+    case "books":
+      for(let i=0;i<3;i++) {
+        const row=group(p,0,i*0.19+0.095);
+        row.rotation.y=(i-1)*0.13;
+        box(row,[teal,red,blue][i],0,0,0,1.08,0.185,0.64,0.034);
+        box(row,cream,0,0,0.028,1.026,0.117,0.606);
+      }
+      height=0.57;
+      break;
+    case "yarn":
+      oval(p,red,0,0.36,0,0.36,0.36,0.36);
+      for(let i=0;i<13;i++) {
+        const thread=mesh(p,new T.TorusGeometry(0.355,0.014,5,30),0xff9a78,0,0.36,0);
+        thread.rotation.set(i*0.3,i*0.71,0.4);
+      }
+      pipe(p,red,0.019,[[0,-0.001,0.1],[0.12,0.04,0.33],[0.5,0.033,0.41],[0.71,0.034,0.04]]);
+      height=0.71;
+      break;
+    case "rack":
+      for(const side of pair) box(p,wood,side*(w/2-0.092),h/2,0,0.164,h,1.21,0.048);
+      for(const y of [0.19,0.71,h]) box(p,wood,0,y-0.071,0,w,0.142,1.29,0.048);
+      for(let row=0;row<2;row++) for(const side of pair) {
+        const bin=group(p,side*0.696,0.36+row*0.52,0);
+        box(bin,[0x548987,0xc28357][row],0,0,0,1.287,0.342,1.18,0.06);
+        box(bin,cream,0,0.116,0,1.32,0.105,1.206,0.03);
+        box(bin,dark,0,-0.019,0.596,0.34,0.063,0.03);
+      }
+      break;
+    case "pod":
+      box(p,dark,0,0.71,-0.61,1.96,1.37,0.108,0.043);
+      box(p,teal,0,h-0.115,0,w,0.23,1.52,0.108);
+      box(p,teal,0,0.107,0,w,0.214,1.52,0.097);
+      for(const side of pair) box(p,teal,side*0.897,0.72,0,0.205,1.34,1.51,0.1);
+      for(let i=-2;i<=2;i++) cyl(p,cream,i*0.315,0.71,0.758,0.022,0.022,1.16);
+      pipe(p,dark,0.058,[[-0.32,h,0],[-0.24,h+0.27,0],[0.24,h+0.27,0],[0.32,h,0]]);
+      height=1.84;
+      break;
     case "seat":
     case "sofa":
       legs(p,w,0.24,0.56);
@@ -88,6 +132,11 @@ export function makeObject(root,item,chapter) {
       }
       height = 2.04;
       break;
+    case "mat":
+      box(p,0x376f70,0,0.024,0.35,w,0.048,1.85);
+      for(let i=-6;i<=6;i++) box(p,0x65a39a,i*0.24,0.055,0.35,0.126,0.028,1.59);
+      height=0.076;
+      break;
     case "rug":
       box(p,0xae4a39,0,0.016,0.45,w,0.032,2.86,0.014);
       box(p,0xf6c999,0,0.038,0.45,w-0.2,0.015,2.66);
@@ -96,14 +145,14 @@ export function makeObject(root,item,chapter) {
       height=0.18;
       break;
     case "bed":
-      legs(p,w,0.35,0.66);
-      box(p,wood,0,0.42,0,w,0.38,1.98,0.08);
-      box(p,wood,-w/2+0.07,0.99,0,0.18,1.7,2.02,0.088);
+      legs(p,w,0.89,0.66);
+      box(p,wood,0,0.93,0,w,0.236,1.98,0.08);
+      box(p,wood,-w/2+0.07,1.18,0,0.18,2.3,2.02,0.088);
       box(p,paper,0,h-0.228,0,w-0.13,0.456,1.97,0.17);
       box(p,accent,0.56,h-0.28,0,w-1.11,0.58,2.04,0.176);
       box(p,cream,-0.827,h-0.24,0,0.4,0.55,2.09,0.09);
       box(p,cream,-1.62,h+0.153,0,0.848,0.368,1.57,0.175).rotation.z=-0.15;
-      height=1.38;
+      height=h+0.43;
       break;
     case "cabinet":
     case "desk":
@@ -146,7 +195,8 @@ export function makeObject(root,item,chapter) {
       if(kind==="firstaid") cross(p,0.36,0.468,0.41);
       break;
     case "shoe":
-      shoe(p,[red,blue,teal,0xe7812b,0x533860][Math.round(x)%5]);
+      if(item.side) p.rotation.y=item.side<0?0:Math.PI;
+      shoe(p,[red,blue,teal,0xe7812b,0x533860][item.pair??Math.round(x)%5]);
       height=0.59;
       break;
     case "pot":

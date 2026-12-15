@@ -1,6 +1,6 @@
 import * as T from "three";
 import {group,panel,box,oval,cyl,shade,cream,dark,teal,bake,texture} from "./shapes.js";
-import {cones} from "./raid.js";
+import {cones,tripLength} from "./raid.js";
 
 const yellow=0xffbd19;
 function cab(root) {
@@ -96,6 +96,16 @@ export function makeTaxi(scene,root) {
     cyl(p,cream,0,0.71,0,0.245,0.323,0.212);
     return p;
   });
+  const stop=group(root);
+  box(stop,cream,0,0.026,2.1,9.87,0.028,0.34);
+  for(let i=-5;i<=5;i++) box(stop,cream,0.89*i,0.026,-0.05,0.47,0.026,2.42);
+  cyl(stop,dark,5.04,2.45,0,0.104,0.18,4.9);
+  box(stop,dark,2.52,4.82,0,5.15,0.18,0.18);
+  box(stop,dark,0,3.98,0.1,1.03,2.62,0.47,0.19);
+  const bulbs=[0xff2411,0xffbb15,0x52ff8a].map((color,i)=>{
+    oval(stop,0x272329,0,4.75-i*0.77,0.334,0.398,0.398,0.088);
+    return oval(stop,new T.MeshBasicMaterial({color}),0,4.75-i*0.77,0.412,0.32,0.32,0.055);
+  });
   const camera=new T.PerspectiveCamera(51,1,0.1,85);
   return (trip,aspect)=>{
     if(aspect!==camera.aspect) {
@@ -103,9 +113,14 @@ export function makeTaxi(scene,root) {
       camera.updateProjectionMatrix();
     }
     const distance=trip.distance;
+    const remaining=tripLength-distance;
+    stop.position.z=-remaining-5.3;
+    stop.visible=remaining<65;
+    bulbs.forEach((v,i)=>v.visible=i===(remaining>43?2:remaining>31?1:0));
     blocks.forEach((b,i)=>b.position.z=distance%40-40*i);
     hazards.forEach((cone,i)=>cone.position.z=distance-cones[i].at);
     car.position.x=trip.x*3.2;
+    car.position.y=trip.flash>0?Math.abs(Math.sin(trip.flash*19))*trip.flash*0.38:0;
     car.rotation.y=(trip.x-trip.lane)*0.31;
     const back=Math.max(9,8.75/aspect);
     camera.position.set(car.position.x*0.32,back*0.554,back);

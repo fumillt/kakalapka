@@ -47,7 +47,16 @@ function post(root,x) {
   pipe(p,cream,0.015,[[0,2.23,0],[0.44,2.23,0],[0.47,1.49,0]]);
   oval(p,0xd45440,0.47,1.45,0,0.129,0.129,0.129);
   bake(p);
-  return s=>p.rotation.z=s.task?.object==="post"?0.052*Math.sin(26*s.time):0;
+  const marks=group(p);
+  for(let i=0;i<3;i++) {
+    pipe(marks,0x79462a,0.018,[[-0.14,1.4-i*0.12,0.183],[0,1.26-i*0.12,0.245],[0.12,1.13-i*0.12,0.19]]);
+  }
+  return s=>{
+    const active=s.task?.object==="post";
+    marks.visible=active || s.scratched.includes("post");
+    p.rotation.z=active?0.052*Math.sin(26*s.time):0;
+    p.position.z=active?1.69:0.38;
+  };
 }
 
 function housekeeper(root) {
@@ -65,11 +74,9 @@ function housekeeper(root) {
     }
     oval(head,0xfdfbfd,side*0.192,0.046,0.452,0.131,0.087,0.046);
     oval(head,0x29465e,side*0.165,0.035,0.495,0.048,0.06,0.021);
-    box(head,0x533326,side*0.191,0.15,0.505,0.301,0.059,0.042,0.02).rotation.z=side*0.38;
     oval(head,0xe68c79,side*0.305,-0.091,0.402,0.086,0.046,0.014);
   }
   oval(head,0xe89c7e,0,-0.085,0.477,0.072,0.099,0.074);
-  pipe(head,0x743c3d,0.021,[[-0.14,-0.313,0.426],[0,-0.256,0.465],[0.14,-0.313,0.426]]);
   box(p,knit,0,2.01,0,1.14,1.48,0.65,0.234);
   cyl(p,knit,0,2.715,0,0.36,0.41,0.215);
   for(let i=-5;i<=5;i++) box(p,0x302d46,i*0.086,1.971,0.326,0.017,1.043,0.016);
@@ -91,18 +98,30 @@ function housekeeper(root) {
   box(mop,cream,0,-1.548,0,1.09,0.105,0.4,0.051);
   shade(p,0,0,0,2.6,1.5);
   bake(head);
+  const brows=[-1,1].map(side=>box(head,0x533326,side*0.191,0.18,0.505,0.301,0.059,0.042,0.02));
+  const mouth=group(head,0,-0.27,0.428);
+  pipe(mouth,0x743c3d,0.024,[[-0.152,0.048,0],[0,-0.048,0.037],[0.152,0.048,0]]);
+  const warning=group(p,0,4.52,0);
+  box(warning,0xff3d21,0,0.093,0,0.146,0.438,0.121,0.056);
+  oval(warning,0xff3d21,0,-0.242,0,0.083,0.083,0.083);
   return s=>{
     const o=s.owner, t=s.time;
     const cleaning=o.target && o.wipe>0;
     const wave=Math.sin(t*15);
-    p.position.x=o.x-0.7;
+    const carry=o.mode==="carry";
+    warning.visible=o.mode==="notice" || o.mode==="chase";
+    mouth.scale.y=o.angry?-1:1;
+    brows.forEach((b,i)=>b.rotation.z=(i?1:-1)*(o.angry?0.41:-0.14));
+    p.position.x=o.x-(cleaning?0.8:0);
+    p.position.z=carry?1:cleaning?0.46:-0.98;
+    mop.visible=!carry;
     mop.position.z=cleaning?0.68:0.208;
-    head.rotation.y=0.394*Math.sign(s.x-o.x);
+    head.rotation.y=0.394*(o.angry?Math.sign(s.x-o.x):o.dir);
     head.rotation.z=0.054*Math.sin(t*3);
-    feet.forEach((f,i)=>f.rotation.z=o.target&&!cleaning?Math.sin(10*t+i*Math.PI)*0.343:0);
-    arm.rotation.z=cleaning?0.36*wave:0.052;
+    feet.forEach((f,i)=>f.rotation.z=o.speed?Math.sin((5+o.speed)*t+i*Math.PI)*0.343:0);
+    arm.rotation.z=carry?-0.66:cleaning?0.36*wave:0.052;
     mop.rotation.z=cleaning?0.19*wave:0.09;
-    arm.position.y=2.451+(cleaning?Math.min(1.09,o.target.y+o.target.h):0);
+    arm.position.y=2.451+(cleaning?Math.min(1.74,o.target.y):0);
   };
 }
 

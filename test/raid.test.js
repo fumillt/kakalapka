@@ -1,8 +1,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {act, available, chapters, createRaid, exitX, names, nearby, step} from "../src/raid.js";
+import {act, available, chapters, createRaid, hide, names, nearby, step, coverage, canExit} from "../src/raid.js";
 
 const dt = 1/120;
+// Test the layout independently; event tests exercise the moving owner and taxi.
+function room(index) {
+  const s=createRaid(index);
+  s.owner=s.trip=null;
+  s.nextMeal=s.nextLaser=Infinity;
+  return s;
+}
+
+function spray(s,seconds) {
+  assert.equal(act(s),"spray");
+  for(let i=1;i<seconds/dt;i++) step(s,dt,0,false,false,true);
+  wait(s,0.5);
+}
+
 function wait(s, seconds) {
   for(let i=0;i<seconds/dt;i++) step(s,dt,0,false,false);
 }
@@ -28,14 +42,13 @@ function jump(s,twice) {
 
 for(const [i,chapter] of chapters.entries()) {
   test(chapter.title+" is finishable without curtains",()=>{
-    const s=createRaid(i);
-    if(s.trip) wait(s,15);
+    const s=room(i);
     assert.equal(s.water,50);
     assert.equal(s.y,0);
     assert.equal(act(s),"drink");
     assert.equal(s.water,100);
     wait(s,0.5);
-    walkTo(s,exitX);
+    walkTo(s,s.exitX);
     assert.notEqual(nearby(s),"exit");
     if (s.chapter.carrier) jump(s,false);
     assert.equal(s.finish,0);
@@ -49,18 +62,26 @@ for(const [i,chapter] of chapters.entries()) {
       assert.ok(names[target.kind]);
       walkTo(s,target.x);
       const top=target.y+target.h;
+      if(target.kind==="pod") {
+        assert.equal(nearby(s),"enter");
+        assert.equal(act(s),"hide");
+        spray(s,0.18);
+        assert.ok(target.marked);
+        assert.equal(hide(s),"leave");
+        continue;
+      }
       if(top && s.y<top) jump(s,top>2);
       if(s.task || Math.abs(target.x-s.x)>0.33) continue;
       assert.equal(s.y,top);
       assert.equal(nearby(s),target);
-      assert.equal(act(s),"mark");
-      assert.equal(s.puddles.at(-1).y,top);
-      assert.equal(act(s),undefined);
-      wait(s,0.5);
+      spray(s,0.18);
+      assert.ok(target.marked,target.kind);
+      assert.ok(s.puddles.some(p=>p.y===top && p.targets.has(target)),target.kind);
     }
     assert.equal(s.bonus,0);
     assert.equal(s.score,s.targets.length);
-    walkTo(s,exitX);
+    assert.equal(coverage(s),100);
+    walkTo(s,s.exitX);
     assert.equal(nearby(s),"exit");
     if (s.chapter.carrier) jump(s,false);
     else assert.equal(act(s),"finish");
@@ -68,42 +89,46 @@ for(const [i,chapter] of chapters.entries()) {
   });
 
   test(chapter.title+" has two optional curtains",()=>{
-    const s=createRaid(i);
-    if(s.trip) wait(s,15);
+    const s=room(i);
     assert.equal(s.curtains.length,2);
     for(const curtain of s.curtains) {
       walkTo(s,curtain.x);
       assert.equal(nearby(s),curtain);
       for(let j=0;j<90;j++) step(s,dt,0,false,true);
       assert.ok(s.climbing && s.y>2);
-      assert.equal(act(s),"bonus");
+      spray(s,0.3);
+      assert.ok(!curtain.marked && curtain.spots.length);
+      spray(s,0.81);
+      assert.ok(curtain.marked);
       assert.notEqual(nearby(s),curtain);
       wait(s,1.1);
     }
-    assert.equal(s.score,0);
     assert.equal(s.bonus,2);
-    assert.equal(s.water,38);
+    assert.ok(22<s.water && s.water<24);
   });
 }
 
 test("water only refills at the bowl, waste costs water, an empty attempt leaves no puddle",()=>{
-  const s=createRaid(0);
+  const s=room(0);
   walkTo(s,2.77);
-  for(let i=0;i<8;i++){
-    assert.equal(act(s),"splash");
-    wait(s,0.5);
-  }
+  spray(s,0.5);
+  assert.equal(s.spent,6);
+  assert.equal(s.water,44);
+  assert.ok(!s.streaming && !s.drops.length && s.puddles.length);
   wait(s,20);
-  assert.equal(s.water,2);
+  assert.equal(s.water,44);
+  spray(s,6);
+  assert.equal(s.water,0);
+  const count=s.puddles.length;
   assert.equal(act(s),"empty");
-  assert.equal(s.puddles.length,8);
+  assert.equal(s.puddles.length,count);
   walkTo(s,1.3);
   assert.equal(act(s),"drink");
   assert.equal(s.water,100);
 });
 
 test("a high shelf needs a second jump",()=>{
-  const s=createRaid(1);
+  const s=room(7);
   wait(s,8);
   const shelf=s.surfaces.find(t=>t.kind==="shelf");
   walkTo(s,shelf.x);
@@ -111,4 +136,19 @@ test("a high shelf needs a second jump",()=>{
   assert.equal(s.y,0);
   jump(s,true);
   assert.equal(s.y,shelf.h);
+});
+
+test("exit rounds the required count up and ignores every bonus",()=>{
+  for(const [i] of chapters.entries()) {
+    const s=room(i);
+    s.x=s.exitX;
+    s.bonus=2;
+    s.score=Math.ceil(s.targets.length/2)-1;
+    assert.ok(!canExit(s));
+    assert.notEqual(nearby(s),"exit");
+    s.score++;
+    assert.ok(canExit(s));
+    assert.equal(nearby(s),"exit");
+    assert.equal(coverage(s),Math.round(s.score*100/s.targets.length));
+  }
 });
